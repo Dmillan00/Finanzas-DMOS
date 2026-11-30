@@ -55,7 +55,7 @@ describe('MovimientosService', () => {
     service = module.get<MovimientosService>(MovimientosService);
   });
 
-  describe('createMovimiento', () => {
+  describe('create', () => {
     it('convierte fecha YYYY-MM-DD a Date al crear', async () => {
       const dto = {
         nombre: 'Nómina',
@@ -70,7 +70,7 @@ describe('MovimientosService', () => {
         ...dto,
       });
 
-      await service.createMovimiento(dto);
+      await service.create(dto);
 
       expect(prismaServiceMock.movimiento.create).toHaveBeenCalledWith({
         data: { ...dto, fecha: new Date('2026-11-02') },
@@ -88,7 +88,7 @@ describe('MovimientosService', () => {
         cuentaDestinoId: 2,
       };
 
-      await expect(service.createMovimiento(dto)).rejects.toThrow(
+      await expect(service.create(dto)).rejects.toThrow(
         BadRequestException,
       );
       expect(prismaServiceMock.movimiento.create).not.toHaveBeenCalled();
@@ -103,7 +103,7 @@ describe('MovimientosService', () => {
         cuentaDestinoId: 1,
       };
 
-      await expect(service.createMovimiento(dto)).rejects.toThrow(
+      await expect(service.create(dto)).rejects.toThrow(
         BadRequestException,
       );
     });
@@ -118,16 +118,16 @@ describe('MovimientosService', () => {
         deudaId: 1,
       };
 
-      await expect(service.createMovimiento(dto)).rejects.toThrow(
+      await expect(service.create(dto)).rejects.toThrow(
         BadRequestException,
       );
       expect(prismaServiceMock.movimiento.create).not.toHaveBeenCalled();
     });
   });
 
-  describe('getMovimientos', () => {
+  describe('findAll', () => {
     it('lanza BadRequestException si month es inválido (0)', async () => {
-      await expect(service.getMovimientos(2026, 0)).rejects.toThrow(
+      await expect(service.findAll(2026, 0)).rejects.toThrow(
         BadRequestException,
       );
     });
@@ -135,7 +135,7 @@ describe('MovimientosService', () => {
     it('filtra por year y month cuando son válidos', async () => {
       prismaServiceMock.movimiento.findMany.mockResolvedValue([]);
 
-      await service.getMovimientos(2026, 10);
+      await service.findAll(2026, 10);
 
       expect(prismaServiceMock.movimiento.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -152,7 +152,7 @@ describe('MovimientosService', () => {
     it('filtra todo el año si solo hay year', async () => {
       prismaServiceMock.movimiento.findMany.mockResolvedValue([]);
 
-      await service.getMovimientos(2026);
+      await service.findAll(2026);
 
       expect(prismaServiceMock.movimiento.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -167,7 +167,7 @@ describe('MovimientosService', () => {
     });
   });
 
-  describe('updateMovimiento', () => {
+  describe('update', () => {
     const existenteGasto = {
       movimientoId: 1,
       tipo: TipoMovimiento.GASTO,
@@ -180,7 +180,7 @@ describe('MovimientosService', () => {
       prismaServiceMock.movimiento.findUnique.mockResolvedValue(existenteGasto);
 
       await expect(
-        service.updateMovimiento(1, { categoriaId: 2 }),
+        service.update(1, { categoriaId: 2 }),
       ).rejects.toThrow(BadRequestException);
       expect(prismaServiceMock.movimiento.update).not.toHaveBeenCalled();
     });
@@ -189,7 +189,7 @@ describe('MovimientosService', () => {
       prismaServiceMock.movimiento.findUnique.mockResolvedValue(existenteGasto);
 
       await expect(
-        service.updateMovimiento(1, { categoriaId: 999 }),
+        service.update(1, { categoriaId: 999 }),
       ).rejects.toThrow(BadRequestException);
       expect(prismaServiceMock.movimiento.update).not.toHaveBeenCalled();
     });
@@ -198,7 +198,7 @@ describe('MovimientosService', () => {
       prismaServiceMock.movimiento.findUnique.mockResolvedValue(existenteGasto);
 
       await expect(
-        service.updateMovimiento(1, { cuentaDestinoId: 2 }),
+        service.update(1, { cuentaDestinoId: 2 }),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -212,7 +212,7 @@ describe('MovimientosService', () => {
       });
 
       await expect(
-        service.updateMovimiento(2, { categoriaId: 1 }),
+        service.update(2, { categoriaId: 1 }),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -228,7 +228,7 @@ describe('MovimientosService', () => {
       prismaServiceMock.movimiento.findUnique.mockResolvedValue(transferencia);
       prismaServiceMock.movimiento.update.mockResolvedValue(actualizado);
 
-      const resultado = await service.updateMovimiento(2, {
+      const resultado = await service.update(2, {
         nombre: 'Nuevo nombre',
       });
 
@@ -239,7 +239,7 @@ describe('MovimientosService', () => {
       prismaServiceMock.movimiento.findUnique.mockResolvedValue(existenteGasto);
       prismaServiceMock.movimiento.update.mockResolvedValue(existenteGasto);
 
-      await service.updateMovimiento(1, { fecha: '2026-11-02' });
+      await service.update(1, { fecha: '2026-11-02' });
 
       expect(prismaServiceMock.movimiento.update).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -252,7 +252,7 @@ describe('MovimientosService', () => {
       prismaServiceMock.movimiento.findUnique.mockResolvedValue(existenteGasto);
       prismaServiceMock.movimiento.update.mockResolvedValue(existenteGasto);
 
-      await service.updateMovimiento(1, { nombre: 'Nuevo nombre' });
+      await service.update(1, { nombre: 'Nuevo nombre' });
 
       const { data } = prismaServiceMock.movimiento.update.mock.calls[0][0];
       expect(data.fecha).toBeUndefined();

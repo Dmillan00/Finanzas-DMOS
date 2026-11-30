@@ -21,64 +21,39 @@ export class MovimientosController {
     this.movimientosService = movimientosService;
   }
 
-  //Crear Movimiento
+  // Crear movimiento
   @Post()
-  async createMovimiento(@Body() dto: CreateMovimientoDto) {
-    try {
-      return await this.movimientosService.createMovimiento(dto);
-    } catch (error) {
-      console.error('Error al crear el movimiento', error);
-      throw error;
-    }
+  create(@Body() dto: CreateMovimientoDto) {
+    return this.movimientosService.create(dto);
   }
 
-  //Obtener todos los movimientos
+  // Obtener los movimientos (filtro opcional por año y mes)
   @Get()
-  async getMovimientos(
+  findAll(
     @Query('year', new ParseIntPipe({ optional: true })) year?: number,
     @Query('month', new ParseIntPipe({ optional: true })) month?: number,
   ) {
-    try {
-      return await this.movimientosService.getMovimientos(year, month);
-    } catch (error) {
-      console.error('Error al obtener los movimientos:', error);
-      throw error;
-    }
+    return this.movimientosService.findAll(year, month);
   }
 
   // Obtener un movimiento
   @Get(':id')
-  async getMovimiento(@Param('id', ParseIntPipe) id: number) {
-    try {
-      return await this.movimientosService.getMovimientoById(id);
-    } catch (error) {
-      console.error('Error al obtener el movimiento:', error);
-      throw error;
-    }
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.movimientosService.findOne(id);
   }
 
-  //Actualizar movimiento
+  // Actualizar movimiento
   @Patch(':id')
-  async updateMovimiento(
+  update(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateMovimientoDto,
   ) {
-    try {
-      return await this.movimientosService.updateMovimiento(id, dto);
-    } catch (error) {
-      console.error('Error al actualizar el movimiento:', error);
-      throw error;
-    }
+    return this.movimientosService.update(id, dto);
   }
 
-  //borrar movimiento
+  // Borrar movimiento
   @Delete(':id')
-  async deleteMovimiento(@Param('id', ParseIntPipe) id: number) {
-    try {
-      return await this.movimientosService.deleteMovimiento(id);
-    } catch (error) {
-      console.error('Error al borrar el movimiento:', error);
-      throw error;
-    }
+  delete(@Param('id', ParseIntPipe) id: number) {
+    return this.movimientosService.delete(id);
   }
 }
