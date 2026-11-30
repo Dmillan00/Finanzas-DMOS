@@ -4,10 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import {
-  cerrarSiSaldada,
-  comprobarPagoDeuda,
-} from '../deudas/deudas.reglas.js';
+import { DeudasService } from '../deudas/deudas.service.js';
 import { CreateMovimientoDto } from './dto/create-movimiento.dto.js';
 import { UpdateMovimientoDto } from './dto/update-movimiento.dto.js';
 import {
@@ -19,48 +16,71 @@ import {
 @Injectable()
 export class MovimientosService {
   private readonly prisma: PrismaService;
+  private readonly deudasService: DeudasService;
 
-  private validarReglas(
-    tipo: TipoMovimiento,
-    base: number,
-    categoria: Categoria | null,
-    destino: number | null,
-    deudaId: number | null,
+  constructor(prisma: PrismaService, deudasService: DeudasService) {
+    this.prisma = prisma;
+    this.deudasService = deudasService;
+  }
+
+  // Categoría de un movimiento (400 si no existe)
+  private async findCategory(categoryId: number) {
+    const category = await this.prisma.categoria.findUnique({
+      where: { categoriaId: categoryId },
+    });
+    if (!category) {
+      throw new BadRequestException(
+        `La categoria con ID ${categoryId} no existe`,
+      );
+    }
+    return category;
+  }
+
+  // Reglas entre tipo, cuentas, categoría y deuda
+  private validateRules(
+    type: TipoMovimiento,
+    baseAccountId: number,
+    category: Categoria | null,
+    targetAccountId: number | null,
+    debtId: number | null,
   ) {
-    if (deudaId != null && tipo !== TipoMovimiento.GASTO) {
+    if (debtId != null && type !== TipoMovimiento.GASTO) {
       throw new BadRequestException('Solo un GASTO puede pagar una deuda');
     }
 
-    if (tipo === TipoMovimiento.TRANSFERENCIA && destino == null) {
+    if (type === TipoMovimiento.TRANSFERENCIA && targetAccountId == null) {
       throw new BadRequestException(
         `No se puede actuar sobre el movimiento de tipo TRANSFERENCIA sin una cuenta destino`,
       );
     }
 
-    if (tipo !== TipoMovimiento.TRANSFERENCIA && destino != null) {
+    if (type !== TipoMovimiento.TRANSFERENCIA && targetAccountId != null) {
       throw new BadRequestException(
-        `No se puede actuar sobre el movimiento de tipo ${tipo} con una cuenta destino`,
+        `No se puede actuar sobre el movimiento de tipo ${type} con una cuenta destino`,
       );
     }
-    if (tipo === TipoMovimiento.TRANSFERENCIA && base === destino) {
+    if (
+      type === TipoMovimiento.TRANSFERENCIA &&
+      baseAccountId === targetAccountId
+    ) {
       throw new BadRequestException(
         `No se puede actuar sobre el movimiento de tipo TRANSFERENCIA con la misma cuenta base y cuenta destino`,
       );
     }
 
-    if (tipo === TipoMovimiento.TRANSFERENCIA && categoria != null) {
+    if (type === TipoMovimiento.TRANSFERENCIA && category != null) {
       throw new BadRequestException(
         'Las transferencias no pueden tener categoria',
       );
     }
 
-    if (tipo !== TipoMovimiento.TRANSFERENCIA) {
-      if (categoria == null) {
+    if (type !== TipoMovimiento.TRANSFERENCIA) {
+      if (category == null) {
         throw new BadRequestException(
           'La categoria es obligatoria para los tipos, excepto transferencia',
         );
       }
-      if (categoria.tipo !== tipo) {
+      if (category.tipo !== type) {
         throw new BadRequestException(
           'El tipo del movimiento debe coincidir con el tipo de la categoria',
         );
@@ -68,50 +88,37 @@ export class MovimientosService {
     }
   }
 
-  constructor(prisma: PrismaService) {
-    this.prisma = prisma;
-  }
+  // Crear movimiento; si paga una deuda, comprueba y cierra si queda saldada
+  async create(data: CreateMovimientoDto) {
+    const category =
+      data.categoriaId != null
+        ? await this.findCategory(data.categoriaId)
+        : null;
 
-  //Crear Movimiento
-
-  async createMovimiento(data: CreateMovimientoDto) {
-    let categoria: Categoria | null = null;
-
-    if (data.categoriaId != null) {
-      categoria = await this.prisma.categoria.findUnique({
-        where: { categoriaId: data.categoriaId },
-      });
-      if (!categoria) {
-        throw new BadRequestException(
-          `La categoria con ID ${data.categoriaId} no existe`,
-        );
-      }
-    }
-
-    this.validarReglas(
+    this.validateRules(
       data.tipo,
       data.cuentaBaseId,
-      categoria,
+      category,
       data.cuentaDestinoId ?? null,
       data.deudaId ?? null,
     );
 
     if (data.deudaId != null) {
-      await comprobarPagoDeuda(this.prisma, data.deudaId, data.monto);
+      await this.deudasService.checkDebtPayment(data.deudaId, data.monto);
     }
 
-    const fechaDate = data.fecha ? new Date(data.fecha) : undefined;
-    const datosPrisma = { ...data, fecha: fechaDate };
+    const parsedDate = data.fecha ? new Date(data.fecha) : undefined;
+    const prismaData = { ...data, fecha: parsedDate };
 
     try {
-      const movimiento = await this.prisma.movimiento.create({
-        data: datosPrisma,
+      const movement = await this.prisma.movimiento.create({
+        data: prismaData,
         include: { categoria: true },
       });
       if (data.deudaId != null) {
-        await cerrarSiSaldada(this.prisma, data.deudaId);
+        await this.deudasService.closeIfPaidOff(data.deudaId);
       }
-      return movimiento;
+      return movement;
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -125,22 +132,22 @@ export class MovimientosService {
     }
   }
 
-  //Obtener todos los movimientos
-  async getMovimientos(year?: number, month?: number) {
+  // Obtener los movimientos, los más recientes primero (filtro por año y mes)
+  async findAll(year?: number, month?: number) {
     let where: Prisma.MovimientoWhereInput = {};
 
     if (month != undefined && year === undefined) {
       throw new BadRequestException('Se tiene que filtrar por mes y año');
     } else if (month != undefined && (month > 12 || month < 1)) {
-      throw new BadRequestException('Ingresas un mes valido');
+      throw new BadRequestException('Ingresa un mes válido');
     }
 
     if (year != undefined) {
       const startMonth = month !== undefined ? month - 1 : 0;
       const endMonth = month !== undefined ? month : 0;
       const endYear = month !== undefined ? year : year + 1;
-      let startDate = Date.UTC(year, startMonth, 1);
-      let endDate = Date.UTC(endYear, endMonth, 1);
+      const startDate = Date.UTC(year, startMonth, 1);
+      const endDate = Date.UTC(endYear, endMonth, 1);
 
       where = { fecha: { gte: new Date(startDate), lt: new Date(endDate) } };
     }
@@ -151,99 +158,78 @@ export class MovimientosService {
     });
   }
 
-  //Obtener movimiento por id
-  async getMovimientoById(id: number) {
-    const movimiento = await this.prisma.movimiento.findUnique({
+  // Obtener un movimiento (404 si no existe)
+  async findOne(id: number) {
+    const movement = await this.prisma.movimiento.findUnique({
       where: { movimientoId: id },
       include: { categoria: true },
     });
 
-    if (!movimiento) {
+    if (!movement) {
       throw new NotFoundException(
         `El movimiento con ID ${id} no fue encontrado`,
       );
     }
-    return movimiento;
+    return movement;
   }
 
-  //Actualizar movimiento
+  // Actualizar movimiento: las reglas se validan sobre el estado final
+  async update(id: number, data: UpdateMovimientoDto) {
+    const existingMovement = await this.findOne(id);
 
-  async updateMovimiento(id: number, data: UpdateMovimientoDto) {
-    const movimientoExistente = await this.prisma.movimiento.findUnique({
-      where: { movimientoId: id },
-    });
-
-    if (!movimientoExistente) {
-      throw new NotFoundException(
-        `El movimiento con ID ${id} no fue encontrado`,
-      );
-    }
-
-    const categoriaId =
+    const categoryId =
       data.categoriaId !== undefined
         ? data.categoriaId
-        : movimientoExistente.categoriaId;
+        : existingMovement.categoriaId;
 
-    const destino =
+    const targetAccountId =
       data.cuentaDestinoId !== undefined
         ? data.cuentaDestinoId
-        : movimientoExistente.cuentaDestinoId;
+        : existingMovement.cuentaDestinoId;
 
-    const deudaId =
-      data.deudaId !== undefined ? data.deudaId : movimientoExistente.deudaId;
+    const debtId =
+      data.deudaId !== undefined ? data.deudaId : existingMovement.deudaId;
 
-    let categoria: Categoria | null = null;
+    const category =
+      categoryId != null ? await this.findCategory(categoryId) : null;
 
-    if (categoriaId != null) {
-      categoria = await this.prisma.categoria.findUnique({
-        where: { categoriaId },
-      });
+    const baseAccountId = data.cuentaBaseId ?? existingMovement.cuentaBaseId;
 
-      if (!categoria) {
-        throw new BadRequestException(
-          `La categoria con ID ${categoriaId} no existe`,
-        );
-      }
-    }
-
-    const base = data.cuentaBaseId ?? movimientoExistente.cuentaBaseId;
-
-    if (data.tipo != undefined && data.tipo !== movimientoExistente.tipo) {
+    if (data.tipo != undefined && data.tipo !== existingMovement.tipo) {
       throw new BadRequestException(
-        `No se puede cambiar el tipo de movimiento de ${movimientoExistente.tipo} a ${data.tipo}`,
+        `No se puede cambiar el tipo de movimiento de ${existingMovement.tipo} a ${data.tipo}`,
       );
     }
-    this.validarReglas(
-      movimientoExistente.tipo,
-      base,
-      categoria,
-      destino,
-      deudaId,
+    this.validateRules(
+      existingMovement.tipo,
+      baseAccountId,
+      category,
+      targetAccountId,
+      debtId,
     );
 
-    if (deudaId != null) {
+    if (debtId != null) {
       // Sin su importe antiguo: se sustituye por el nuevo
-      await comprobarPagoDeuda(
-        this.prisma,
-        deudaId,
-        data.monto ?? movimientoExistente.monto,
+      await this.deudasService.checkDebtPayment(
+        debtId,
+        data.monto ?? existingMovement.monto,
         id,
       );
     }
 
-    const fechaDate = data.fecha ? new Date(data.fecha) : undefined;
-    const datosPrisma = { ...data, fecha: fechaDate };
+    const parsedDate = data.fecha ? new Date(data.fecha) : undefined;
+    const prismaData = { ...data, fecha: parsedDate };
 
     try {
-      const movimiento = await this.prisma.movimiento.update({
+      const movement = await this.prisma.movimiento.update({
         where: { movimientoId: id },
-        data: datosPrisma,
+        data: prismaData,
         include: { categoria: true },
       });
-      if (deudaId != null) {
-        await cerrarSiSaldada(this.prisma, deudaId);
+      if (debtId != null) {
+        await this.deudasService.closeIfPaidOff(debtId);
       }
-      return movimiento;
+      return movement;
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -265,9 +251,8 @@ export class MovimientosService {
     }
   }
 
-  //Borrar movimiento
-
-  async deleteMovimiento(id: number) {
+  // Borrar movimiento
+  async delete(id: number) {
     try {
       return await this.prisma.movimiento.delete({
         where: { movimientoId: id },

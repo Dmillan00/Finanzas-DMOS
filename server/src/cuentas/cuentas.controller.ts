@@ -22,63 +22,31 @@ export class CuentasController {
 
   //Crear cuenta
   @Post()
-  async createCuenta(@Body() dto: CreateCuentaDto) {
-    try {
-      return await this.cuentasService.createCuenta(dto);
-    } catch (error) {
-      console.error('Error al crear la cuenta:', error);
-      throw error;
-    }
+  create(@Body() dto: CreateCuentaDto) {
+    return this.cuentasService.create(dto);
   }
 
-  //Obtener todas las cuentas
-
+  //Mostrar todas las cuentas
   @Get()
-  async getCuentas() {
-    try {
-      return await this.cuentasService.getCuentas();
-    } catch (error) {
-      console.error('Error al obtener las cuentas:', error);
-      throw error;
-    }
+  findAll() {
+    return this.cuentasService.findAll();
   }
 
-  //Obtener Una cuenta
-
+  //Mostrar una cuenta con su saldo
   @Get(':id')
-  async getCuenta(@Param('id', ParseIntPipe) id: number) {
-    try {
-      return await this.cuentasService.calcularSaldoTotal(id);
-    } catch (error) {
-      console.error('Error al obtener la cuenta:', error);
-      throw error;
-    }
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.cuentasService.getBalance(id);
   }
 
   //Actualizar cuenta
-
   @Patch(':id')
-  async updateCuenta(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() dto: UpdateCuentaDto,
-  ) {
-    try {
-      return await this.cuentasService.updateCuenta(id, dto);
-    } catch (error) {
-      console.error('Error al actualizar la cuenta', error);
-      throw error;
-    }
+  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateCuentaDto) {
+    return this.cuentasService.update(id, dto);
   }
 
   //Borrar cuenta
-
   @Delete(':id')
-  async deleteCuenta(@Param('id', ParseIntPipe) id: number) {
-    try {
-      return await this.cuentasService.deleteCuenta(id);
-    } catch (error) {
-      console.error('Error al borrar la cuenta', error);
-      throw error;
-    }
+  delete(@Param('id', ParseIntPipe) id: number) {
+    return this.cuentasService.delete(id);
   }
 }

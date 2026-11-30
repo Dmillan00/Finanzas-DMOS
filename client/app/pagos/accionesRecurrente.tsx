@@ -188,7 +188,8 @@ export default function AccionesRecurrente({
     <>
       {/* Móvil: segunda línea de la fila (botón ancho + ⋮); PC: en línea */}
       <div className="flex w-full items-center gap-2 lg:w-auto">
-        {/* Acción principal: Pagar/Cobrar si está activo, Reactivar si no */}
+        {/* Acción principal: Pagar/Cobrar si está activo, Reactivar si no
+            (salvo que su deuda ya esté saldada) */}
         {recurrente.activo ? (
           <Button
             variant={'outline'}
@@ -198,7 +199,7 @@ export default function AccionesRecurrente({
           >
             {verbo}
           </Button>
-        ) : (
+        ) : deuda?.saldada ? null : (
           <Button
             variant={'outline'}
             size="sm"
@@ -246,7 +247,7 @@ export default function AccionesRecurrente({
         </div>
 
         {/* Móvil: menú ⋯ */}
-        <div className="lg:hidden">
+        <div className="ml-auto lg:hidden">
           <DropdownMenu>
             <DropdownMenuTrigger
               render={

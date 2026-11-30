@@ -22,70 +22,37 @@ export class DeudasController {
 
   //Crear deuda
   @Post()
-  async create(@Body() dto: CreateDeudaDto) {
-    try {
-      return await this.deudasService.create(dto);
-    } catch (error) {
-      console.error('Error al crear la deuda:', error);
-      throw error;
-    }
+  create(@Body() dto: CreateDeudaDto) {
+    return this.deudasService.create(dto);
   }
 
   //Obtener todas las deudas
   @Get()
-  async getAll() {
-    try {
-      return await this.deudasService.findAll();
-    } catch (error) {
-      console.error('Error al obtener las deudas:', error);
-      throw error;
-    }
+  findAll() {
+    return this.deudasService.findAll();
   }
 
   // Resumen con los totales (antes de ':id' para que no lo capture)
   @Get('resumen')
-  async getResumen() {
-    try {
-      return await this.deudasService.resumen();
-    } catch (error) {
-      console.error('Error al obtener el resumen de las deudas:', error);
-      throw error;
-    }
+  findSummary() {
+    return this.deudasService.findSummary();
   }
 
   //Obtener una deuda
   @Get(':id')
-  async getOne(@Param('id', ParseIntPipe) id: number) {
-    try {
-      return await this.deudasService.findOne(id);
-    } catch (error) {
-      console.error('Error al obtener la deuda:', error);
-      throw error;
-    }
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.deudasService.findOne(id);
   }
 
   //Actualizar deuda
   @Patch(':id')
-  async update(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() dto: UpdateDeudaDto,
-  ) {
-    try {
-      return await this.deudasService.update(id, dto);
-    } catch (error) {
-      console.error('Error al actualizar la deuda:', error);
-      throw error;
-    }
+  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateDeudaDto) {
+    return this.deudasService.update(id, dto);
   }
 
   //Borrar deuda
   @Delete(':id')
-  async delete(@Param('id', ParseIntPipe) id: number) {
-    try {
-      return await this.deudasService.delete(id);
-    } catch (error) {
-      console.error('Error al borrar la deuda:', error);
-      throw error;
-    }
+  delete(@Param('id', ParseIntPipe) id: number) {
+    return this.deudasService.delete(id);
   }
 }

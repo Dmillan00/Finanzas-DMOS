@@ -7,9 +7,7 @@ import {
   Delete,
   Param,
   ParseIntPipe,
-  Query,
 } from '@nestjs/common';
-
 import { RecurrentesService } from './recurrentes.service.js';
 import { CreateRecurrenteDto } from './dto/create-recurrente.dto.js';
 import { UpdateRecurrenteDto } from './dto/update-recurrente.dto.js';
@@ -23,86 +21,51 @@ export class RecurrentesController {
     this.recurrentesService = recurrentesService;
   }
 
-  //Crear Recurrente
+  // Crear recurrente
   @Post()
-  async create(@Body() dto: CreateRecurrenteDto) {
-    try {
-      return await this.recurrentesService.create(dto);
-    } catch (error) {
-      console.error('Error al crear el recurrente', error);
-      throw error;
-    }
+  create(@Body() dto: CreateRecurrenteDto) {
+    return this.recurrentesService.create(dto);
   }
 
-  //Obtener todos los recurrentes
+  // Obtener todos los recurrentes
   @Get()
-  async getAll() {
-    try {
-      return await this.recurrentesService.findAll();
-    } catch (error) {
-      console.error('Error al obtener los recurrentes:', error);
-      throw error;
-    }
+  findAll() {
+    return this.recurrentesService.findAll();
   }
 
   // Resumen con los totales (antes de ':id' para que no lo capture)
   @Get('resumen')
-  async getResumen() {
-    try {
-      return await this.recurrentesService.resumen();
-    } catch (error) {
-      console.error('Error al obtener el resumen de los recurrentes:', error);
-      throw error;
-    }
+  findSummary() {
+    return this.recurrentesService.findSummary();
   }
 
   // Obtener un recurrente
   @Get(':id')
-  async getOne(@Param('id', ParseIntPipe) id: number) {
-    try {
-      return await this.recurrentesService.findOne(id);
-    } catch (error) {
-      console.error('Error al obtener el recurrente:', error);
-      throw error;
-    }
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.recurrentesService.findOne(id);
   }
 
-  //Actualizar recurrente
+  // Actualizar recurrente
   @Patch(':id')
-  async update(
+  update(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateRecurrenteDto,
   ) {
-    try {
-      return await this.recurrentesService.update(id, dto);
-    } catch (error) {
-      console.error('Error al actualizar el recurrente:', error);
-      throw error;
-    }
+    return this.recurrentesService.update(id, dto);
   }
 
-  //borrar recurrente
+  // Borrar recurrente
   @Delete(':id')
-  async delete(@Param('id', ParseIntPipe) id: number) {
-    try {
-      return await this.recurrentesService.delete(id);
-    } catch (error) {
-      console.error('Error al borrar el recurrente:', error);
-      throw error;
-    }
+  delete(@Param('id', ParseIntPipe) id: number) {
+    return this.recurrentesService.delete(id);
   }
 
-  //Registrar pago de un recurrente
+  // Registrar el pago (o cobro) de un recurrente
   @Post(':id/registrarPago')
-  async registrarPago(
+  registerPayment(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: RegistrarPagoDto,
   ) {
-    try {
-      return await this.recurrentesService.registrarPago(id, dto);
-    } catch (error) {
-      console.error('Error al registrar el pago del recurrente:', error);
-      throw error;
-    }
+    return this.recurrentesService.registerPayment(id, dto);
   }
 }

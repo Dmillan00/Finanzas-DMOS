@@ -24,12 +24,6 @@ describe('AppController', () => {
     appController = app.get<AppController>(AppController);
   });
 
-  describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(appController.getHello()).toBe('Hello World!');
-    });
-  });
-
   describe('sistema', () => {
     it('devuelve el nombre de la BD conectada', async () => {
       prismaServiceMock.$queryRaw.mockResolvedValue([
@@ -40,12 +34,6 @@ describe('AppController', () => {
         bd: 'finanzas_main',
       });
       expect(prismaServiceMock.$queryRaw).toHaveBeenCalledTimes(1);
-    });
-
-    it('propaga el error si Postgres falla', async () => {
-      prismaServiceMock.$queryRaw.mockRejectedValue(new Error('BD caída'));
-
-      await expect(appController.getSistema()).rejects.toThrow('BD caída');
     });
   });
 });

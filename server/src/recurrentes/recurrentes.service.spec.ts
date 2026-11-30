@@ -2,8 +2,10 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { RecurrentesService } from './recurrentes.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { DeudasService } from '../deudas/deudas.service.js';
 import {
   Periodicidad,
+  Prisma,
   TipoMovimientoCategoria,
 } from '../generated/prisma/client.js';
 
@@ -74,7 +76,7 @@ describe('RecurrentesService', () => {
       montoTotal: 3000,
     });
     prismaServiceMock.movimiento.aggregate.mockResolvedValue({
-      _sum: { monto: 250 },
+      _sum: { monto: new Prisma.Decimal(250) },
     });
 
     // La transacción en forma de array: resuelve las operaciones en orden
@@ -85,6 +87,7 @@ describe('RecurrentesService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         RecurrentesService,
+        DeudasService,
         { provide: PrismaService, useValue: prismaServiceMock },
       ],
     }).compile();
@@ -101,26 +104,19 @@ describe('RecurrentesService', () => {
       cuentaId: 1,
     };
 
-    it('lanza BadRequestException si el tipo no coincide con la categoría', async () => {
-      await expect(
-        service.create({
-          ...dto,
-          tipo: TipoMovimientoCategoria.INGRESO,
-          categoriaId: 1,
-        }),
-      ).rejects.toThrow(BadRequestException);
-      expect(prismaServiceMock.recurrente.create).not.toHaveBeenCalled();
-    });
-
-    it('lanza BadRequestException si un INGRESO tiene deuda', async () => {
-      await expect(
-        service.create({
-          ...dto,
-          tipo: TipoMovimientoCategoria.INGRESO,
-          categoriaId: 2,
-          deudaId: 1,
-        }),
-      ).rejects.toThrow(BadRequestException);
+    it.each([
+      [
+        'el tipo no coincide con la categoría',
+        { tipo: TipoMovimientoCategoria.INGRESO, categoriaId: 1 },
+      ],
+      [
+        'un INGRESO tiene deuda',
+        { tipo: TipoMovimientoCategoria.INGRESO, categoriaId: 2, deudaId: 1 },
+      ],
+    ])('lanza BadRequestException si %s', async (_caso, campos) => {
+      await expect(service.create({ ...dto, ...campos })).rejects.toThrow(
+        BadRequestException,
+      );
       expect(prismaServiceMock.recurrente.create).not.toHaveBeenCalled();
     });
   });
@@ -143,37 +139,80 @@ describe('RecurrentesService', () => {
     });
   });
 
-  describe('resumen', () => {
+  describe('update al reactivar', () => {
+    beforeEach(() => {
+      prismaServiceMock.recurrente.findUnique.mockResolvedValue({
+        ...recurrenteBase,
+        activo: false,
+      });
+    });
+
+    it('lanza BadRequestException si la deuda está saldada', async () => {
+      prismaServiceMock.movimiento.aggregate.mockResolvedValue({
+        _sum: { monto: new Prisma.Decimal(3000) },
+      });
+
+      await expect(service.update(1, { activo: true })).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(prismaServiceMock.recurrente.update).not.toHaveBeenCalled();
+    });
+
+    it('reactiva si a la deuda le queda pendiente', async () => {
+      await service.update(1, { activo: true });
+
+      expect(prismaServiceMock.recurrente.update).toHaveBeenCalled();
+    });
+  });
+
+  describe('findSummary', () => {
     it('suma las suscripciones al mes con las anuales ÷ 12', async () => {
       prismaServiceMock.recurrente.findMany.mockResolvedValue([
         { monto: 13.99, periodicidad: Periodicidad.MENSUAL },
         { monto: 49.9, periodicidad: Periodicidad.ANUAL },
       ]);
 
-      const resultado = await service.resumen();
+      const resultado = await service.findSummary();
 
       // 13,99 + 49,90 / 12 = 18,148… → 18,15
       expect(resultado.suscripcionesMes).toBe('18.15');
     });
   });
 
-  describe('registrarPago', () => {
+  describe('registerPayment', () => {
     it('lanza BadRequestException si está pausado y no crea nada', async () => {
       prismaServiceMock.recurrente.findUnique.mockResolvedValue({
         ...recurrenteBase,
         activo: false,
       });
 
-      await expect(service.registrarPago(1)).rejects.toThrow(
+      await expect(service.registerPayment(1)).rejects.toThrow(
         BadRequestException,
       );
       expect(prismaServiceMock.$transaction).not.toHaveBeenCalled();
     });
 
-    it('MENSUAL del 31 de enero pasa al 28 de febrero', async () => {
-      prismaServiceMock.recurrente.findUnique.mockResolvedValue(recurrenteBase);
+    it.each([
+      [
+        'MENSUAL del 31 de enero pasa al 28 de febrero',
+        Periodicidad.MENSUAL,
+        Date.UTC(2026, 0, 31),
+        Date.UTC(2026, 1, 28),
+      ],
+      [
+        'ANUAL del 29 de febrero pasa al 28 de febrero del año siguiente',
+        Periodicidad.ANUAL,
+        Date.UTC(2028, 1, 29),
+        Date.UTC(2029, 1, 28),
+      ],
+    ])('%s', async (_caso, periodicidad, desde, esperada) => {
+      prismaServiceMock.recurrente.findUnique.mockResolvedValue({
+        ...recurrenteBase,
+        periodicidad,
+        proximaFecha: new Date(desde),
+      });
 
-      await service.registrarPago(1);
+      await service.registerPayment(1);
 
       expect(prismaServiceMock.movimiento.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -186,7 +225,7 @@ describe('RecurrentesService', () => {
       );
       expect(prismaServiceMock.recurrente.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: { proximaFecha: new Date(Date.UTC(2026, 1, 28)) },
+          data: { proximaFecha: new Date(esperada) },
         }),
       );
     });
@@ -194,7 +233,7 @@ describe('RecurrentesService', () => {
     it('usa el monto del body si viene (nómina variable)', async () => {
       prismaServiceMock.recurrente.findUnique.mockResolvedValue(recurrenteBase);
 
-      await service.registrarPago(1, { monto: 1543.2 });
+      await service.registerPayment(1, { monto: 1543.2 });
 
       expect(prismaServiceMock.movimiento.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -206,26 +245,10 @@ describe('RecurrentesService', () => {
     it('lanza BadRequestException si el pago supera lo pendiente de la deuda', async () => {
       prismaServiceMock.recurrente.findUnique.mockResolvedValue(recurrenteBase);
 
-      await expect(service.registrarPago(1, { monto: 2800 })).rejects.toThrow(
+      await expect(service.registerPayment(1, { monto: 2800 })).rejects.toThrow(
         BadRequestException,
       );
       expect(prismaServiceMock.$transaction).not.toHaveBeenCalled();
-    });
-
-    it('ANUAL del 29 de febrero pasa al 28 de febrero del año siguiente', async () => {
-      prismaServiceMock.recurrente.findUnique.mockResolvedValue({
-        ...recurrenteBase,
-        periodicidad: Periodicidad.ANUAL,
-        proximaFecha: new Date(Date.UTC(2028, 1, 29)),
-      });
-
-      await service.registrarPago(1);
-
-      expect(prismaServiceMock.recurrente.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: { proximaFecha: new Date(Date.UTC(2029, 1, 28)) },
-        }),
-      );
     });
   });
 });
