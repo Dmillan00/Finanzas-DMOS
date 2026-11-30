@@ -14,6 +14,8 @@ import {
   Periodicidad,
 } from '../../generated/prisma/enums.js';
 
+// Datos para crear un recurrente. La categoría debe ser del mismo tipo
+// y deudaId solo se admite en un GASTO (se valida en el service)
 export class CreateRecurrenteDto {
   @IsString()
   @IsNotEmpty()

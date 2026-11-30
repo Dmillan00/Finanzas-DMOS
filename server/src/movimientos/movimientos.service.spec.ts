@@ -78,49 +78,23 @@ describe('MovimientosService', () => {
       });
     });
 
-    it('lanza BadRequestException si GASTO tiene cuentaDestinoId', async () => {
-      const dto = {
-        nombre: 'Gasto raro',
-        monto: 100,
-        tipo: TipoMovimiento.GASTO,
-        cuentaBaseId: 1,
-        categoriaId: 1,
-        cuentaDestinoId: 2,
-      };
+    it.each([
+      [
+        'un GASTO tiene cuentaDestinoId',
+        { tipo: TipoMovimiento.GASTO, categoriaId: 1, cuentaDestinoId: 2 },
+      ],
+      [
+        'cuentaBase === cuentaDestino',
+        { tipo: TipoMovimiento.TRANSFERENCIA, cuentaDestinoId: 1 },
+      ],
+      [
+        'un INGRESO paga una deuda',
+        { tipo: TipoMovimiento.INGRESO, categoriaId: 2, deudaId: 1 },
+      ],
+    ])('lanza BadRequestException si %s', async (_caso, campos) => {
+      const dto = { nombre: 'Prueba', monto: 100, cuentaBaseId: 1, ...campos };
 
-      await expect(service.create(dto)).rejects.toThrow(
-        BadRequestException,
-      );
-      expect(prismaServiceMock.movimiento.create).not.toHaveBeenCalled();
-    });
-
-    it('lanza BadRequestException si cuentaBase === cuentaDestino', async () => {
-      const dto = {
-        nombre: 'Transfer',
-        monto: 100,
-        tipo: TipoMovimiento.TRANSFERENCIA,
-        cuentaBaseId: 1,
-        cuentaDestinoId: 1,
-      };
-
-      await expect(service.create(dto)).rejects.toThrow(
-        BadRequestException,
-      );
-    });
-
-    it('lanza BadRequestException si un INGRESO paga una deuda', async () => {
-      const dto = {
-        nombre: 'Devolución',
-        monto: 100,
-        tipo: TipoMovimiento.INGRESO,
-        cuentaBaseId: 1,
-        categoriaId: 2,
-        deudaId: 1,
-      };
-
-      await expect(service.create(dto)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(service.create(dto)).rejects.toThrow(BadRequestException);
       expect(prismaServiceMock.movimiento.create).not.toHaveBeenCalled();
     });
   });
@@ -132,36 +106,17 @@ describe('MovimientosService', () => {
       );
     });
 
-    it('filtra por year y month cuando son válidos', async () => {
+    it.each([
+      ['year y month', 10, Date.UTC(2026, 9, 1), Date.UTC(2026, 10, 1)],
+      ['solo year', undefined, Date.UTC(2026, 0, 1), Date.UTC(2027, 0, 1)],
+    ])('filtra por %s', async (_caso, month, desde, hasta) => {
       prismaServiceMock.movimiento.findMany.mockResolvedValue([]);
 
-      await service.findAll(2026, 10);
+      await service.findAll(2026, month);
 
       expect(prismaServiceMock.movimiento.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: {
-            fecha: {
-              gte: new Date(Date.UTC(2026, 9, 1)),
-              lt: new Date(Date.UTC(2026, 10, 1)),
-            },
-          },
-        }),
-      );
-    });
-
-    it('filtra todo el año si solo hay year', async () => {
-      prismaServiceMock.movimiento.findMany.mockResolvedValue([]);
-
-      await service.findAll(2026);
-
-      expect(prismaServiceMock.movimiento.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: {
-            fecha: {
-              gte: new Date(Date.UTC(2026, 0, 1)),
-              lt: new Date(Date.UTC(2027, 0, 1)),
-            },
-          },
+          where: { fecha: { gte: new Date(desde), lt: new Date(hasta) } },
         }),
       );
     });
@@ -176,44 +131,38 @@ describe('MovimientosService', () => {
       categoriaId: 1,
     };
 
-    it('lanza BadRequestException si la nueva categoría es de otro tipo', async () => {
-      prismaServiceMock.movimiento.findUnique.mockResolvedValue(existenteGasto);
+    const existenteTransferencia = {
+      movimientoId: 2,
+      tipo: TipoMovimiento.TRANSFERENCIA,
+      cuentaBaseId: 1,
+      cuentaDestinoId: 2,
+      categoriaId: null,
+    };
 
-      await expect(
-        service.update(1, { categoriaId: 2 }),
-      ).rejects.toThrow(BadRequestException);
+    it.each([
+      [
+        'la nueva categoría es de otro tipo',
+        existenteGasto,
+        { categoriaId: 2 },
+      ],
+      ['la nueva categoría no existe', existenteGasto, { categoriaId: 999 }],
+      [
+        'un GASTO recibe cuentaDestinoId',
+        existenteGasto,
+        { cuentaDestinoId: 2 },
+      ],
+      [
+        'una TRANSFERENCIA recibe categoriaId',
+        existenteTransferencia,
+        { categoriaId: 1 },
+      ],
+    ])('lanza BadRequestException si %s', async (_caso, existente, cambios) => {
+      prismaServiceMock.movimiento.findUnique.mockResolvedValue(existente);
+
+      await expect(service.update(1, cambios)).rejects.toThrow(
+        BadRequestException,
+      );
       expect(prismaServiceMock.movimiento.update).not.toHaveBeenCalled();
-    });
-
-    it('lanza BadRequestException si la nueva categoría no existe', async () => {
-      prismaServiceMock.movimiento.findUnique.mockResolvedValue(existenteGasto);
-
-      await expect(
-        service.update(1, { categoriaId: 999 }),
-      ).rejects.toThrow(BadRequestException);
-      expect(prismaServiceMock.movimiento.update).not.toHaveBeenCalled();
-    });
-
-    it('lanza BadRequestException si un GASTO recibe cuentaDestinoId', async () => {
-      prismaServiceMock.movimiento.findUnique.mockResolvedValue(existenteGasto);
-
-      await expect(
-        service.update(1, { cuentaDestinoId: 2 }),
-      ).rejects.toThrow(BadRequestException);
-    });
-
-    it('lanza BadRequestException si una TRANSFERENCIA recibe categoriaId', async () => {
-      prismaServiceMock.movimiento.findUnique.mockResolvedValue({
-        movimientoId: 2,
-        tipo: TipoMovimiento.TRANSFERENCIA,
-        cuentaBaseId: 1,
-        cuentaDestinoId: 2,
-        categoriaId: null,
-      });
-
-      await expect(
-        service.update(2, { categoriaId: 1 }),
-      ).rejects.toThrow(BadRequestException);
     });
 
     it('actualiza una TRANSFERENCIA sin categoría', async () => {

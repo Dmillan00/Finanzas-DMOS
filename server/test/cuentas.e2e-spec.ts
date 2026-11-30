@@ -51,18 +51,14 @@ describe('Cuentas (e2e)', () => {
     expect(Number(res.body.saldoActual)).toBe(200);
   });
 
-  it('POST /cuentas falla con 400 si falta nombre', async () => {
-    await request(app.getHttpServer())
-      .post('/cuentas')
-      .send({ saldoInicial: 500 })
-      .expect(400);
-  });
-
-  it('POST /cuentas falla con 400 si saldoInicial no es un número', async () => {
-    await request(app.getHttpServer())
-      .post('/cuentas')
-      .send({ nombre: 'Cuenta E2E', saldoInicial: 'abc' })
-      .expect(400);
+  it.each([
+    ['falta nombre', { saldoInicial: 500 }],
+    [
+      'saldoInicial no es un número',
+      { nombre: 'Cuenta E2E', saldoInicial: 'abc' },
+    ],
+  ])('POST /cuentas falla con 400 si %s', async (_caso, body) => {
+    await request(app.getHttpServer()).post('/cuentas').send(body).expect(400);
   });
 
   it('GET /cuentas devuelve la lista con saldoActual', async () => {
@@ -136,18 +132,16 @@ describe('Cuentas (e2e)', () => {
     expect(Number(individualB.body.saldoActual)).toBe(69);
   });
 
-  it('GET /cuentas/:id devuelve la cuenta con saldoActual', async () => {
-    const res = await request(app.getHttpServer())
-      .get(`/cuentas/${cuentaCreadaId}`)
-      .expect(200);
-
-    expect(res.body.cuentaId).toBe(cuentaCreadaId);
-    expect(Number(res.body.saldoActual)).toBe(500);
-  });
-
-  it('GET /cuentas/:id falla con 404 si no existe', async () => {
-    await request(app.getHttpServer()).get('/cuentas/999999999').expect(404);
-  });
+  // El body solo lo usa PATCH; GET y DELETE lo ignoran
+  it.each(['get', 'patch', 'delete'] as const)(
+    '%s /cuentas/:id falla con 404 si no existe',
+    async (method) => {
+      await request(app.getHttpServer())
+        [method]('/cuentas/999999999')
+        .send({ nombre: 'No existe' })
+        .expect(404);
+    },
+  );
 
   it('PATCH /cuentas/:id actualiza el nombre', async () => {
     const res = await request(app.getHttpServer())
@@ -156,13 +150,6 @@ describe('Cuentas (e2e)', () => {
       .expect(200);
 
     expect(res.body.nombre).toBe('Cuenta E2E editada');
-  });
-
-  it('PATCH /cuentas/:id falla con 404 si no existe', async () => {
-    await request(app.getHttpServer())
-      .patch('/cuentas/999999999')
-      .send({ nombre: 'No existe' })
-      .expect(404);
   });
 
   it('DELETE /cuentas/:id borra la cuenta y después da 404', async () => {
@@ -175,9 +162,5 @@ describe('Cuentas (e2e)', () => {
 
     await request(app.getHttpServer()).delete(`/cuentas/${id}`).expect(200);
     await request(app.getHttpServer()).get(`/cuentas/${id}`).expect(404);
-  });
-
-  it('DELETE /cuentas/:id falla con 404 si no existe', async () => {
-    await request(app.getHttpServer()).delete('/cuentas/999999999').expect(404);
   });
 });

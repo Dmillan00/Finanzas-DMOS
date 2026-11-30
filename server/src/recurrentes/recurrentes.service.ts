@@ -8,7 +8,7 @@ import { DeudasService } from '../deudas/deudas.service.js';
 import { CreateRecurrenteDto } from './dto/create-recurrente.dto.js';
 import { UpdateRecurrenteDto } from './dto/update-recurrente.dto.js';
 import { RegistrarPagoDto } from './dto/registrar-pago.dto.js';
-import { importeMensual } from './importe-mensual.js';
+import { monthlyAmount } from './monthly-amount.js';
 import {
   Categoria,
   Periodicidad,
@@ -21,46 +21,72 @@ export class RecurrentesService {
   private readonly prisma: PrismaService;
   private readonly deudasService: DeudasService;
 
-  private validarReglas(
-    tipo: TipoMovimientoCategoria,
-    categoria: Categoria,
-    deudaId: number | null,
-  ) {
-    if (categoria.tipo !== tipo) {
-      throw new BadRequestException(`El tipo de la categoría no coincide`);
-    }
-
-    if (deudaId != null && tipo !== TipoMovimientoCategoria.GASTO) {
-      throw new BadRequestException(`Una deuda solo se paga con un GASTO`);
-    }
-  }
-
   constructor(prisma: PrismaService, deudasService: DeudasService) {
     this.prisma = prisma;
     this.deudasService = deudasService;
   }
 
-  //Crear Recurrente
-
-  async create(data: CreateRecurrenteDto) {
-    const categoria = await this.prisma.categoria.findUnique({
-      where: { categoriaId: data.categoriaId },
+  // Categoría de un recurrente (400 si no existe)
+  private async findCategory(categoryId: number) {
+    const category = await this.prisma.categoria.findUnique({
+      where: { categoriaId: categoryId },
     });
-    if (!categoria) {
+    if (!category) {
       throw new BadRequestException(
-        `La categoria con ID ${data.categoriaId} no existe`,
+        `La categoria con ID ${categoryId} no existe`,
       );
     }
+    return category;
+  }
 
-    this.validarReglas(data.tipo, categoria, data.deudaId ?? null);
+  // La categoría debe ser del mismo tipo y las deudas solo admiten GASTO
+  private validateRules(
+    type: TipoMovimientoCategoria,
+    category: Categoria,
+    debtId: number | null,
+  ) {
+    if (category.tipo !== type) {
+      throw new BadRequestException(`El tipo de la categoría no coincide`);
+    }
 
-    const proximaFechaDate = new Date(data.proximaFecha);
+    if (debtId != null && type !== TipoMovimientoCategoria.GASTO) {
+      throw new BadRequestException(`Una deuda solo se paga con un GASTO`);
+    }
+  }
 
-    const datosPrisma = { ...data, proximaFecha: proximaFechaDate };
+  // Suma 1 mes o 1 año; el día se recorta al último del mes (29-31)
+  private advanceDate(date: Date, periodicity: Periodicidad): Date {
+    let year = date.getUTCFullYear();
+    let month = date.getUTCMonth();
+    let day = date.getUTCDate();
+
+    if (periodicity === Periodicidad.MENSUAL) {
+      month += 1;
+    }
+
+    if (periodicity === Periodicidad.ANUAL) {
+      year += 1;
+    }
+
+    const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    day = Math.min(day, lastDay);
+
+    return new Date(Date.UTC(year, month, day));
+  }
+
+  // Crear recurrente
+  async create(data: CreateRecurrenteDto) {
+    const category = await this.findCategory(data.categoriaId);
+
+    this.validateRules(data.tipo, category, data.deudaId ?? null);
+
+    const parsedDate = new Date(data.proximaFecha);
+
+    const prismaData = { ...data, proximaFecha: parsedDate };
 
     try {
       return await this.prisma.recurrente.create({
-        data: datosPrisma,
+        data: prismaData,
         include: { categoria: true },
       });
     } catch (error) {
@@ -77,8 +103,8 @@ export class RecurrentesService {
   }
 
   // Total de suscripciones al mes (activas y de GASTO; anuales ÷ 12)
-  async resumen() {
-    const suscripciones = await this.prisma.recurrente.findMany({
+  async findSummary() {
+    const subscriptions = await this.prisma.recurrente.findMany({
       where: {
         activo: true,
         esSuscripcion: true,
@@ -86,15 +112,15 @@ export class RecurrentesService {
       },
     });
 
-    const suscripcionesMes = suscripciones.reduce(
-      (suma, r) => suma.plus(importeMensual(r)),
+    const monthlyTotal = subscriptions.reduce(
+      (total, subscription) => total.plus(monthlyAmount(subscription)),
       new Prisma.Decimal(0),
     );
 
-    return { suscripcionesMes: suscripcionesMes.toFixed(2) };
+    return { suscripcionesMes: monthlyTotal.toFixed(2) };
   }
 
-  //Obtener todos los recurrentes
+  // Obtener todos los recurrentes, el de fecha más próxima primero
   async findAll() {
     return this.prisma.recurrente.findMany({
       orderBy: [{ proximaFecha: 'asc' }, { recurrenteId: 'desc' }],
@@ -102,61 +128,52 @@ export class RecurrentesService {
     });
   }
 
-  //Obtener movimiento por id
+  // Obtener un recurrente (404 si no existe)
   async findOne(id: number) {
-    const recurrente = await this.prisma.recurrente.findUnique({
+    const recurrent = await this.prisma.recurrente.findUnique({
       where: { recurrenteId: id },
       include: { categoria: true },
     });
 
-    if (!recurrente) {
+    if (!recurrent) {
       throw new NotFoundException(
         `El recurrente con ID ${id} no fue encontrado`,
       );
     }
-    return recurrente;
+    return recurrent;
   }
 
-  //Actualizar Recurrente
-
+  // Actualizar recurrente (el tipo no cambia)
   async update(id: number, data: UpdateRecurrenteDto) {
-    const existente = await this.prisma.recurrente.findUnique({
-      where: { recurrenteId: id },
-    });
+    const existingRecurrent = await this.findOne(id);
 
-    if (!existente) {
-      throw new NotFoundException(
-        `El recurrente con ID ${id} no fue encontrado`,
-      );
+    const categoryId = data.categoriaId ?? existingRecurrent.categoriaId;
+
+    const debtId =
+      data.deudaId !== undefined ? data.deudaId : existingRecurrent.deudaId;
+
+    const category = await this.findCategory(categoryId);
+
+    this.validateRules(existingRecurrent.tipo, category, debtId);
+
+    // No se puede reactivar si su deuda ya está saldada
+    if (data.activo && debtId != null) {
+      const debt = await this.deudasService.findOne(debtId);
+      if (debt.saldada) {
+        throw new BadRequestException('La deuda ya está saldada');
+      }
     }
 
-    const categoriaId = data.categoriaId ?? existente.categoriaId;
-
-    const deudaId =
-      data.deudaId !== undefined ? data.deudaId : existente.deudaId;
-
-    const categoria = await this.prisma.categoria.findUnique({
-      where: { categoriaId },
-    });
-
-    if (!categoria) {
-      throw new BadRequestException(
-        `La categoria con ID ${categoriaId} no existe`,
-      );
-    }
-
-    this.validarReglas(existente.tipo, categoria, deudaId);
-
-    const fechaDate = data.proximaFecha
+    const parsedDate = data.proximaFecha
       ? new Date(data.proximaFecha)
       : undefined;
 
-    const datosPrisma = { ...data, proximaFecha: fechaDate };
+    const prismaData = { ...data, proximaFecha: parsedDate };
 
     try {
       return await this.prisma.recurrente.update({
         where: { recurrenteId: id },
-        data: datosPrisma,
+        data: prismaData,
         include: { categoria: true },
       });
     } catch (error) {
@@ -180,8 +197,7 @@ export class RecurrentesService {
     }
   }
 
-  //Borrar recurrente
-
+  // Borrar recurrente
   async delete(id: number) {
     try {
       return await this.prisma.recurrente.delete({
@@ -200,58 +216,39 @@ export class RecurrentesService {
     }
   }
 
-  private avanzarFecha(fecha: Date, periodicidad: Periodicidad): Date {
-    let year = fecha.getUTCFullYear();
-    let month = fecha.getUTCMonth();
-    let day = fecha.getUTCDate();
-
-    if (periodicidad === Periodicidad.MENSUAL) {
-      month += 1;
-    }
-
-    if (periodicidad === Periodicidad.ANUAL) {
-      year += 1;
-    }
-
-    const ultimoDia = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-    day = Math.min(day, ultimoDia);
-
-    return new Date(Date.UTC(year, month, day));
-  }
-
-  //Registrar pago de un recurrente
+  // Crea el movimiento y avanza la próxima fecha.
   // El monto del body es opcional: si no viene, se usa el del recurrente
-  async registrarPago(id: number, dto?: RegistrarPagoDto) {
-    const recurrente = await this.findOne(id);
+  async registerPayment(id: number, dto?: RegistrarPagoDto) {
+    const recurrent = await this.findOne(id);
 
-    if (!recurrente.activo) {
+    if (!recurrent.activo) {
       throw new BadRequestException('El recurrente está pausado');
     }
 
-    const monto = dto?.monto ?? recurrente.monto;
+    const amount = dto?.monto ?? recurrent.monto;
 
-    if (recurrente.deudaId != null) {
-      await this.deudasService.checkDebtPayment(recurrente.deudaId, monto);
+    if (recurrent.deudaId != null) {
+      await this.deudasService.checkDebtPayment(recurrent.deudaId, amount);
     }
 
-    const [movimiento, actualizado] = await this.prisma.$transaction([
+    const [movement, updatedRecurrent] = await this.prisma.$transaction([
       this.prisma.movimiento.create({
         data: {
-          nombre: recurrente.nombre,
-          monto,
-          tipo: recurrente.tipo,
-          cuentaBaseId: recurrente.cuentaId,
-          categoriaId: recurrente.categoriaId,
-          deudaId: recurrente.deudaId,
+          nombre: recurrent.nombre,
+          monto: amount,
+          tipo: recurrent.tipo,
+          cuentaBaseId: recurrent.cuentaId,
+          categoriaId: recurrent.categoriaId,
+          deudaId: recurrent.deudaId,
         },
         include: { categoria: true },
       }),
       this.prisma.recurrente.update({
         where: { recurrenteId: id },
         data: {
-          proximaFecha: this.avanzarFecha(
-            recurrente.proximaFecha,
-            recurrente.periodicidad,
+          proximaFecha: this.advanceDate(
+            recurrent.proximaFecha,
+            recurrent.periodicidad,
           ),
         },
         include: { categoria: true },
@@ -259,10 +256,10 @@ export class RecurrentesService {
     ]);
 
     // Si era la última cuota, la deuda queda saldada y se pausa este recurrente
-    if (recurrente.deudaId != null) {
-      await this.deudasService.closeIfPaidOff(recurrente.deudaId);
+    if (recurrent.deudaId != null) {
+      await this.deudasService.closeIfPaidOff(recurrent.deudaId);
     }
 
-    return { movimiento, recurrente: actualizado };
+    return { movimiento: movement, recurrente: updatedRecurrent };
   }
 }

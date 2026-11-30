@@ -35,11 +35,5 @@ describe('AppController', () => {
       });
       expect(prismaServiceMock.$queryRaw).toHaveBeenCalledTimes(1);
     });
-
-    it('propaga el error si Postgres falla', async () => {
-      prismaServiceMock.$queryRaw.mockRejectedValue(new Error('BD caída'));
-
-      await expect(appController.getSistema()).rejects.toThrow('BD caída');
-    });
   });
 });

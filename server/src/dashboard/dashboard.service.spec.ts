@@ -55,80 +55,39 @@ describe('DashboardService', () => {
   });
 
   describe('buildPeriod', () => {
-    const utc = (y: number, m: number, d: number) =>
-      new Date(Date.UTC(y, m - 1, d));
+    // Fechas como [año, mes, día]: hoy, día de cobro, desde y hasta
+    it.each([
+      ['antes del cobro', [2026, 11, 3], 27, [2026, 10, 27], [2026, 11, 27]],
+      ['el día del cobro', [2026, 11, 27], 27, [2026, 11, 27], [2026, 12, 27]],
+      ['en enero antes', [2026, 1, 15], 27, [2025, 12, 27], [2026, 1, 27]],
+      [
+        'en diciembre después',
+        [2026, 12, 28],
+        27,
+        [2026, 12, 27],
+        [2027, 1, 27],
+      ],
+      ['con día de cobro 1', [2026, 3, 1], 1, [2026, 3, 1], [2026, 4, 1]],
+    ])('%s', (_caso, hoy, diaCobro, desde, hasta) => {
+      const fecha = ([y, m, d]: number[]) => new Date(Date.UTC(y, m - 1, d));
 
-    it('antes del día de cobro empieza en el mes anterior', () => {
-      const periodo = service.buildPeriod(utc(2026, 11, 3), 27);
-
-      expect(periodo).toEqual({
-        desde: utc(2026, 10, 27),
-        hasta: utc(2026, 11, 27),
-      });
-    });
-
-    it('el mismo día de cobro empieza ese día', () => {
-      const periodo = service.buildPeriod(utc(2026, 11, 27), 27);
-
-      expect(periodo).toEqual({
-        desde: utc(2026, 11, 27),
-        hasta: utc(2026, 12, 27),
-      });
-    });
-
-    it('después del día de cobro sigue en el mismo periodo', () => {
-      const periodo = service.buildPeriod(utc(2026, 11, 30), 27);
-
-      expect(periodo).toEqual({
-        desde: utc(2026, 11, 27),
-        hasta: utc(2026, 12, 27),
-      });
-    });
-
-    it('en enero antes del cobro empieza en diciembre del año anterior', () => {
-      const periodo = service.buildPeriod(utc(2026, 1, 15), 27);
-
-      expect(periodo).toEqual({
-        desde: utc(2025, 12, 27),
-        hasta: utc(2026, 1, 27),
-      });
-    });
-
-    it('en diciembre después del cobro termina en enero del año siguiente', () => {
-      const periodo = service.buildPeriod(utc(2026, 12, 28), 27);
-
-      expect(periodo).toEqual({
-        desde: utc(2026, 12, 27),
-        hasta: utc(2027, 1, 27),
-      });
-    });
-
-    it('con día de cobro 1 el periodo es el mes natural', () => {
-      const periodo = service.buildPeriod(utc(2026, 3, 1), 1);
-
-      expect(periodo).toEqual({
-        desde: utc(2026, 3, 1),
-        hasta: utc(2026, 4, 1),
+      expect(
+        service.buildPeriod(fecha(hoy as number[]), diaCobro as number),
+      ).toEqual({
+        desde: fecha(desde as number[]),
+        hasta: fecha(hasta as number[]),
       });
     });
   });
 
   describe('buildYear', () => {
-    it('el 31 de diciembre a las 23:59 sigue en ese año', () => {
-      const anio = service.buildYear(new Date(Date.UTC(2026, 11, 31, 23, 59)));
-
-      expect(anio).toEqual({
-        desde: new Date(Date.UTC(2026, 0, 1)),
-        hasta: new Date(Date.UTC(2027, 0, 1)),
-      });
-    });
-
-    it('el 1 de enero a las 00:00 empieza el año nuevo', () => {
-      const anio = service.buildYear(new Date(Date.UTC(2027, 0, 1)));
-
-      expect(anio).toEqual({
-        desde: new Date(Date.UTC(2027, 0, 1)),
-        hasta: new Date(Date.UTC(2028, 0, 1)),
+    it.each([
+      ['el 31 de diciembre a las 23:59', Date.UTC(2026, 11, 31, 23, 59), 2026],
+      ['el 1 de enero a las 00:00', Date.UTC(2027, 0, 1), 2027],
+    ])('%s está en su año', (_caso, hoy, year) => {
+      expect(service.buildYear(new Date(hoy))).toEqual({
+        desde: new Date(Date.UTC(year, 0, 1)),
+        hasta: new Date(Date.UTC(year + 1, 0, 1)),
       });
     });
   });
@@ -205,38 +164,43 @@ describe('DashboardService', () => {
       prismaServiceMock.categoria.findMany.mockResolvedValue(categorias);
     });
 
-    it('si se pasa del límite calcula dentro, restante, exceso y porcentaje', async () => {
-      mockGastos({ 1: '120' });
+    it.each([
+      [
+        'se pasa del límite',
+        { 1: '120' },
+        {
+          categoriaId: 1,
+          nombre: 'Comida',
+          importe: '120',
+          limite: '100',
+          dentro: '100',
+          restante: '0',
+          exceso: '20',
+          porcentaje: '120',
+        },
+      ],
+      [
+        'no llega al límite',
+        { 3: '40' },
+        {
+          categoriaId: 3,
+          nombre: 'Ropa',
+          importe: '40',
+          limite: '50',
+          dentro: '40',
+          restante: '10',
+          exceso: '0',
+          porcentaje: '80',
+        },
+      ],
+    ])('si %s calcula los campos', async (_caso, gastos, esperado) => {
+      mockGastos(gastos as Record<number, string>);
 
       const resultado = await service.getDashboard();
 
-      expect(buscar(resultado.gastosPorCategoria.periodo, 'Comida')).toEqual({
-        categoriaId: 1,
-        nombre: 'Comida',
-        importe: '120',
-        limite: '100',
-        dentro: '100',
-        restante: '0',
-        exceso: '20',
-        porcentaje: '120',
-      });
-    });
-
-    it('si no llega al límite el exceso es 0 y queda restante', async () => {
-      mockGastos({ 3: '40' });
-
-      const resultado = await service.getDashboard();
-
-      expect(buscar(resultado.gastosPorCategoria.periodo, 'Ropa')).toEqual({
-        categoriaId: 3,
-        nombre: 'Ropa',
-        importe: '40',
-        limite: '50',
-        dentro: '40',
-        restante: '10',
-        exceso: '0',
-        porcentaje: '80',
-      });
+      expect(
+        buscar(resultado.gastosPorCategoria.periodo, esperado.nombre),
+      ).toEqual(esperado);
     });
 
     it('una categoría sin gastos sale con importe 0', async () => {

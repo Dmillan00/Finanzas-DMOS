@@ -44,29 +44,23 @@ describe('DeudasService', () => {
   });
 
   describe('findOne', () => {
-    it('pendiente = montoTotal − suma de pagos', async () => {
-      prismaServiceMock.deuda.findUnique.mockResolvedValue(deuda);
-      prismaServiceMock.movimiento.aggregate.mockResolvedValue({
-        _sum: { monto: new Prisma.Decimal(250) },
-      });
+    it.each([
+      ['con pagos', new Prisma.Decimal(250), '250', '2750'],
+      ['sin pagos', null, '0', '3000'],
+    ])(
+      '%s calcula pagado y pendiente',
+      async (_caso, suma, pagado, pendiente) => {
+        prismaServiceMock.deuda.findUnique.mockResolvedValue(deuda);
+        prismaServiceMock.movimiento.aggregate.mockResolvedValue({
+          _sum: { monto: suma },
+        });
 
-      const resultado = await service.findOne(1);
+        const resultado = await service.findOne(1);
 
-      expect(resultado.pagado.toString()).toBe('250');
-      expect(resultado.pendiente.toString()).toBe('2750');
-    });
-
-    it('sin pagos, pendiente = montoTotal', async () => {
-      prismaServiceMock.deuda.findUnique.mockResolvedValue(deuda);
-      prismaServiceMock.movimiento.aggregate.mockResolvedValue({
-        _sum: { monto: null },
-      });
-
-      const resultado = await service.findOne(1);
-
-      expect(resultado.pagado.toString()).toBe('0');
-      expect(resultado.pendiente.toString()).toBe('3000');
-    });
+        expect(resultado.pagado.toString()).toBe(pagado);
+        expect(resultado.pendiente.toString()).toBe(pendiente);
+      },
+    );
   });
 
   describe('findAll', () => {

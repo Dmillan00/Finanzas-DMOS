@@ -62,24 +62,27 @@ describe('categorias (e2e)', () => {
     categoriaIngresoId = res.body.categoriaId;
   });
 
-  it('POST /categorias falla con 400 si falta nombre', async () => {
+  // Bodies que se rechazan: cada fila es un caso
+  it.each([
+    ['falta nombre', { tipo: 'GASTO' }],
+    ['falta tipo', { nombre: 'Sin tipo' }],
+    ['el tipo es TRANSFERENCIA', { nombre: 'Transfer', tipo: 'TRANSFERENCIA' }],
+    [
+      'una de INGRESO lleva límite',
+      { nombre: `Ingreso limite ${SUFIJO}`, tipo: 'INGRESO', limite: 150 },
+    ],
+    [
+      'el límite es negativo',
+      { nombre: `Limite negativo ${SUFIJO}`, tipo: 'GASTO', limite: -10 },
+    ],
+    [
+      'el límite tiene más de 2 decimales',
+      { nombre: `Limite decimales ${SUFIJO}`, tipo: 'GASTO', limite: 1.234 },
+    ],
+  ])('POST /categorias falla con 400 si %s', async (_caso, body) => {
     await request(app.getHttpServer())
       .post('/categorias')
-      .send({ tipo: 'GASTO' })
-      .expect(400);
-  });
-
-  it('POST /categorias falla con 400 si falta tipo', async () => {
-    await request(app.getHttpServer())
-      .post('/categorias')
-      .send({ nombre: 'Sin tipo' })
-      .expect(400);
-  });
-
-  it('POST /categorias falla con 400 si el tipo es TRANSFERENCIA', async () => {
-    await request(app.getHttpServer())
-      .post('/categorias')
-      .send({ nombre: 'Transfer', tipo: 'TRANSFERENCIA' })
+      .send(body)
       .expect(400);
   });
 
@@ -119,35 +122,6 @@ describe('categorias (e2e)', () => {
     await request(app.getHttpServer())
       .patch(`/categorias/${categoriaIngresoId}`)
       .send({ limite: 150 })
-      .expect(400);
-  });
-
-  it('POST /categorias falla con 400 si una de INGRESO lleva límite', async () => {
-    await request(app.getHttpServer())
-      .post('/categorias')
-      .send({
-        nombre: `Ingreso limite ${SUFIJO}`,
-        tipo: 'INGRESO',
-        limite: 150,
-      })
-      .expect(400);
-  });
-
-  it('POST /categorias falla con 400 si el límite es negativo', async () => {
-    await request(app.getHttpServer())
-      .post('/categorias')
-      .send({ nombre: `Limite negativo ${SUFIJO}`, tipo: 'GASTO', limite: -10 })
-      .expect(400);
-  });
-
-  it('POST /categorias falla con 400 si el límite tiene más de 2 decimales', async () => {
-    await request(app.getHttpServer())
-      .post('/categorias')
-      .send({
-        nombre: `Limite decimales ${SUFIJO}`,
-        tipo: 'GASTO',
-        limite: 1.234,
-      })
       .expect(400);
   });
 });

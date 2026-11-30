@@ -8,7 +8,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateDeudaDto } from './dto/create-deuda.dto.js';
 import { UpdateDeudaDto } from './dto/update-deuda.dto.js';
 import { Deuda, Prisma } from '../generated/prisma/client.js';
-import { importeMensual } from '../recurrentes/importe-mensual.js';
+import { monthlyAmount } from '../recurrentes/monthly-amount.js';
 
 @Injectable()
 export class DeudasService {
@@ -130,7 +130,7 @@ export class DeudasService {
       where: { activo: true, deudaId: { not: null } },
     });
     const monthlyDebtPayments = debtPayments.reduce(
-      (sum, recurring) => sum.plus(importeMensual(recurring)),
+      (sum, recurrent) => sum.plus(monthlyAmount(recurrent)),
       new Prisma.Decimal(0),
     );
 
