@@ -4,10 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import {
-  cerrarSiSaldada,
-  comprobarPagoDeuda,
-} from '../deudas/deudas.reglas.js';
+import { DeudasService } from '../deudas/deudas.service.js';
 import { CreateRecurrenteDto } from './dto/create-recurrente.dto.js';
 import { UpdateRecurrenteDto } from './dto/update-recurrente.dto.js';
 import { RegistrarPagoDto } from './dto/registrar-pago.dto.js';
@@ -22,6 +19,7 @@ import {
 @Injectable()
 export class RecurrentesService {
   private readonly prisma: PrismaService;
+  private readonly deudasService: DeudasService;
 
   private validarReglas(
     tipo: TipoMovimientoCategoria,
@@ -37,8 +35,9 @@ export class RecurrentesService {
     }
   }
 
-  constructor(prisma: PrismaService) {
+  constructor(prisma: PrismaService, deudasService: DeudasService) {
     this.prisma = prisma;
+    this.deudasService = deudasService;
   }
 
   //Crear Recurrente
@@ -232,7 +231,7 @@ export class RecurrentesService {
     const monto = dto?.monto ?? recurrente.monto;
 
     if (recurrente.deudaId != null) {
-      await comprobarPagoDeuda(this.prisma, recurrente.deudaId, monto);
+      await this.deudasService.checkDebtPayment(recurrente.deudaId, monto);
     }
 
     const [movimiento, actualizado] = await this.prisma.$transaction([
@@ -261,7 +260,7 @@ export class RecurrentesService {
 
     // Si era la última cuota, la deuda queda saldada y se pausa este recurrente
     if (recurrente.deudaId != null) {
-      await cerrarSiSaldada(this.prisma, recurrente.deudaId);
+      await this.deudasService.closeIfPaidOff(recurrente.deudaId);
     }
 
     return { movimiento, recurrente: actualizado };

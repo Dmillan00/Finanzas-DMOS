@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { MovimientosService } from './movimientos.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { DeudasService } from '../deudas/deudas.service.js';
 import { TipoMovimiento } from '../generated/prisma/client.js';
 
 describe('MovimientosService', () => {
@@ -46,6 +47,7 @@ describe('MovimientosService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         MovimientosService,
+        DeudasService,
         { provide: PrismaService, useValue: prismaServiceMock },
       ],
     }).compile();

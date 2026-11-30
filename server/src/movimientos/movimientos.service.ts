@@ -4,10 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import {
-  cerrarSiSaldada,
-  comprobarPagoDeuda,
-} from '../deudas/deudas.reglas.js';
+import { DeudasService } from '../deudas/deudas.service.js';
 import { CreateMovimientoDto } from './dto/create-movimiento.dto.js';
 import { UpdateMovimientoDto } from './dto/update-movimiento.dto.js';
 import {
@@ -19,6 +16,7 @@ import {
 @Injectable()
 export class MovimientosService {
   private readonly prisma: PrismaService;
+  private readonly deudasService: DeudasService;
 
   private validarReglas(
     tipo: TipoMovimiento,
@@ -68,8 +66,9 @@ export class MovimientosService {
     }
   }
 
-  constructor(prisma: PrismaService) {
+  constructor(prisma: PrismaService, deudasService: DeudasService) {
     this.prisma = prisma;
+    this.deudasService = deudasService;
   }
 
   //Crear Movimiento
@@ -97,7 +96,7 @@ export class MovimientosService {
     );
 
     if (data.deudaId != null) {
-      await comprobarPagoDeuda(this.prisma, data.deudaId, data.monto);
+      await this.deudasService.checkDebtPayment(data.deudaId, data.monto);
     }
 
     const fechaDate = data.fecha ? new Date(data.fecha) : undefined;
@@ -109,7 +108,7 @@ export class MovimientosService {
         include: { categoria: true },
       });
       if (data.deudaId != null) {
-        await cerrarSiSaldada(this.prisma, data.deudaId);
+        await this.deudasService.closeIfPaidOff(data.deudaId);
       }
       return movimiento;
     } catch (error) {
@@ -223,8 +222,7 @@ export class MovimientosService {
 
     if (deudaId != null) {
       // Sin su importe antiguo: se sustituye por el nuevo
-      await comprobarPagoDeuda(
-        this.prisma,
+      await this.deudasService.checkDebtPayment(
         deudaId,
         data.monto ?? movimientoExistente.monto,
         id,
@@ -241,7 +239,7 @@ export class MovimientosService {
         include: { categoria: true },
       });
       if (deudaId != null) {
-        await cerrarSiSaldada(this.prisma, deudaId);
+        await this.deudasService.closeIfPaidOff(deudaId);
       }
       return movimiento;
     } catch (error) {

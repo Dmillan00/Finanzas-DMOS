@@ -2,8 +2,10 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { RecurrentesService } from './recurrentes.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { DeudasService } from '../deudas/deudas.service.js';
 import {
   Periodicidad,
+  Prisma,
   TipoMovimientoCategoria,
 } from '../generated/prisma/client.js';
 
@@ -74,7 +76,7 @@ describe('RecurrentesService', () => {
       montoTotal: 3000,
     });
     prismaServiceMock.movimiento.aggregate.mockResolvedValue({
-      _sum: { monto: 250 },
+      _sum: { monto: new Prisma.Decimal(250) },
     });
 
     // La transacción en forma de array: resuelve las operaciones en orden
@@ -85,6 +87,7 @@ describe('RecurrentesService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         RecurrentesService,
+        DeudasService,
         { provide: PrismaService, useValue: prismaServiceMock },
       ],
     }).compile();
