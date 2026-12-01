@@ -106,8 +106,7 @@ export default function CategoryRing({
         </p>
         {/* Montos separados del nombre */}
         <div className="mt-1 sm:mt-2">
-          {/* En movil se oculta: el % del anillo y la linea de abajo ya lo dicen */}
-          <p className="hidden text-muted-foreground tabular-nums truncate sm:block sm:text-sm">
+          <p className="text-xs text-muted-foreground tabular-nums truncate sm:text-sm">
             {formatearMonto(category.importe)} /{' '}
             {formatearMonto(category.limite)}
           </p>

@@ -8,6 +8,7 @@ import {
   type DayButton,
   type Locale,
 } from 'react-day-picker';
+import { es } from 'react-day-picker/locale';
 
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
@@ -22,7 +23,8 @@ function Calendar({
   showOutsideDays = true,
   captionLayout = 'label',
   buttonVariant = 'ghost',
-  locale,
+  // Por defecto en español (meses, dias y lunes como primer dia de la semana)
+  locale = es,
   formatters,
   components,
   ...props

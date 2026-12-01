@@ -1,10 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import type { Dashboard, GastoCategoria } from '@/components/props';
+import type { GastoCategoria } from '@/components/props';
 import EmptyState from '@/components/emptyState';
 import { Badge } from '@/components/ui/badge';
-import { formatearRangoPeriodo } from '@/lib/formatos';
 import { cn } from '@/lib/utils';
 import CategoryRing from './categoryRing';
 
@@ -15,10 +14,8 @@ const PER_PAGE = 4;
 // mitades tactiles (izquierda = anterior, derecha = siguiente).
 export default function CategoryCarousel({
   categories,
-  period,
 }: {
   categories: GastoCategoria[];
-  period: Dashboard['periodo'];
 }) {
   const [page, setPage] = useState(0);
 
@@ -53,20 +50,15 @@ export default function CategoryCarousel({
 
   return (
     <div className="relative bg-card border rounded-xl">
-      {/* Rango del periodo; a la derecha, cuantas han pasado el limite
-          (el titulo va fuera, en el h2 de page.tsx, alineado con "Ultimos movimientos") */}
-      <div className="flex items-start justify-between gap-3 px-4 pt-4">
-        <div className="min-w-0">
-          <p className="text-sm text-muted-foreground">
-            {formatearRangoPeriodo(period)}
-          </p>
-        </div>
-        {overLimit > 0 && (
+      {/* Cuantas han pasado el limite, a la derecha (el titulo va fuera, en el
+          h2 de page.tsx, y el rango del periodo ya sale en "EsteMes") */}
+      {overLimit > 0 && (
+        <div className="flex justify-end px-4 pt-4">
           <Badge variant="destructive">
             {overLimit} {overLimit === 1 ? 'excedida' : 'excedidas'}
           </Badge>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* 2 columnas en todos los tamaños. Separadores: linea vertical entre las
           dos columnas y horizontal bajo la primera fila */}
@@ -84,6 +76,19 @@ export default function CategoryCarousel({
             <CategoryRing category={category} />
           </div>
         ))}
+
+        {/* Huecos hasta completar las 4 celdas: copias invisibles de la primera
+            para que la caja mida siempre lo mismo (en PC y en movil) y no salte
+            al pasar a una pagina con menos categorias */}
+        {Array.from({ length: PER_PAGE - items.length }, (_, i) => (
+          <div
+            key={'empty-' + i}
+            aria-hidden
+            className="invisible min-w-0 p-3 sm:p-4"
+          >
+            <CategoryRing category={items[0]} />
+          </div>
+        ))}
       </div>
 
       {pages > 1 && (
@@ -96,7 +101,7 @@ export default function CategoryCarousel({
                     'block size-2 rounded-full transition-colors duration-200',
                     i === currentPage ? 'bg-foreground' : 'bg-foreground/30',
                   )}
-                ></span>
+                />
               </li>
             ))}
           </ul>
@@ -107,7 +112,7 @@ export default function CategoryCarousel({
             onClick={previous}
             className="group/zona absolute inset-y-0 left-0 w-1/2 cursor-pointer rounded-l-xl"
           >
-            <span className="absolute inset-0 rounded-l-xl bg-linear-to-r from-black/30 to-transparent to-40% opacity-0 transition-opacity duration-150 ease-(--ease-out) group-hover/zona:opacity-100 group-focus-visible/zona:opacity-100"></span>
+            <span className="absolute inset-0 rounded-l-xl bg-linear-to-r from-black/30 to-transparent to-40% opacity-0 transition-opacity duration-150 ease-(--ease-out) group-hover/zona:opacity-100 group-focus-visible/zona:opacity-100" />
           </button>
           <button
             type="button"
@@ -115,7 +120,7 @@ export default function CategoryCarousel({
             onClick={next}
             className="group/zona absolute inset-y-0 right-0 w-1/2 cursor-pointer rounded-r-xl"
           >
-            <span className="absolute inset-0 rounded-r-xl bg-linear-to-l from-black/30 to-transparent to-40% opacity-0 transition-opacity duration-150 ease-(--ease-out) group-hover/zona:opacity-100 group-focus-visible/zona:opacity-100"></span>
+            <span className="absolute inset-0 rounded-r-xl bg-linear-to-l from-black/30 to-transparent to-40% opacity-0 transition-opacity duration-150 ease-(--ease-out) group-hover/zona:opacity-100 group-focus-visible/zona:opacity-100" />
           </button>
         </>
       )}

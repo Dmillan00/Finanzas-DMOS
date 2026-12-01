@@ -6,7 +6,9 @@ import NuevoMovimiento from './_dashboard/nuevoMovimiento';
 import CategoryCarousel from './_dashboard/categoryCarousel';
 import { connection } from 'next/server';
 
+// Dashboard: todos los datos vienen de la API y los importes ya calculados por el back
 export default async function Home() {
+  // Pagina dinamica: no se pre-renderiza en el build (no hay back)
   await connection();
   const [resDashboard, resCuentas, resCategorias] = await Promise.all([
     fetch(process.env.API_URL + '/dashboard'),
@@ -27,18 +29,16 @@ export default async function Home() {
       <h1 className="text-3xl font-semibold text-primary">Dashboard</h1>
 
       <div className="stagger grid grid-cols-1 lg:grid-cols-3 gap-x-4 gap-y-6 mt-5">
-        <CarruselCuentas cuentas={cuentas}></CarruselCuentas>
+        {/* Fila de arriba: cuentas, resumen del periodo y atajo de nuevo movimiento */}
+        <CarruselCuentas cuentas={cuentas} />
         <EsteMes periodo={dashboard.periodo} totales={dashboard.totales} />
-        <NuevoMovimiento
-          categorias={categorias}
-          cuentas={cuentas}
-        ></NuevoMovimiento>
+        <NuevoMovimiento categorias={categorias} cuentas={cuentas} />
+        {/* Fila de abajo: gasto por categoria (2 columnas) y ultimos movimientos */}
         <section className="lg:col-span-2 flex flex-col gap-3 min-w-0">
-          <h2 className="text-sm text-muted-foreground">Gasto por categoría</h2>
-          <CategoryCarousel
-            categories={dashboard.gastosPorCategoria.periodo}
-            period={dashboard.periodo}
-          />
+          <h2 className="text-xs uppercase tracking-wider text-muted-foreground">
+            Gasto por categoría
+          </h2>
+          <CategoryCarousel categories={dashboard.gastosPorCategoria.periodo} />
         </section>
         <UltimosMovimientos ultimos={dashboard.ultimos} />
       </div>

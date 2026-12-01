@@ -113,8 +113,8 @@ export class DashboardService {
   }
 
   //Gasto de cada categoría de GASTO dentro del rango, de mayor a menor. Las que
-  //tienen límite añaden cuánto va dentro, cuánto se pasa, cuánto queda y el
-  //porcentaje; el resto lleva esos campos a null
+  //tienen límite añaden cuánto se pasa, cuánto queda y el porcentaje; el resto
+  //lleva esos campos a null
   private async expensesByCategory(range: { desde: Date; hasta: Date }) {
     const categoriesQuery = this.prisma.categoria.findMany({
       where: {
@@ -157,7 +157,6 @@ export class DashboardService {
 
       if (category.limite !== null) {
         const exceso = Prisma.Decimal.max(importe.minus(category.limite), 0);
-        const dentro = Prisma.Decimal.min(importe, category.limite);
         const restante = Prisma.Decimal.max(category.limite.minus(importe), 0);
         const porcentaje = importe.div(category.limite).times(100).toFixed(0);
 
@@ -165,7 +164,6 @@ export class DashboardService {
           ...base,
           limite: category.limite,
           exceso,
-          dentro,
           restante,
           porcentaje,
         };
@@ -174,7 +172,6 @@ export class DashboardService {
         ...base,
         limite: null,
         exceso: null,
-        dentro: null,
         restante: null,
         porcentaje: null,
       };
@@ -188,7 +185,6 @@ export class DashboardService {
       importe: item.importe.toString(),
       limite: item.limite?.toString() ?? null,
       exceso: item.exceso?.toString() ?? null,
-      dentro: item.dentro?.toString() ?? null,
       restante: item.restante?.toString() ?? null,
     }));
 

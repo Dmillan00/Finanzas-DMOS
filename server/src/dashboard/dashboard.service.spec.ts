@@ -147,7 +147,6 @@ describe('DashboardService', () => {
           nombre: 'Comida',
           importe: '120',
           limite: '100',
-          dentro: '100',
           restante: '0',
           exceso: '20',
           porcentaje: '120',
@@ -161,7 +160,6 @@ describe('DashboardService', () => {
           nombre: 'Ropa',
           importe: '40',
           limite: '50',
-          dentro: '40',
           restante: '10',
           exceso: '0',
           porcentaje: '80',
@@ -186,7 +184,6 @@ describe('DashboardService', () => {
       expect(periodo).toHaveLength(3);
       expect(buscar(periodo, 'Ropa')).toMatchObject({
         importe: '0',
-        dentro: '0',
         restante: '50',
         exceso: '0',
         porcentaje: '0',
@@ -203,7 +200,6 @@ describe('DashboardService', () => {
         nombre: 'Ocio',
         importe: '30',
         limite: null,
-        dentro: null,
         restante: null,
         exceso: null,
         porcentaje: null,

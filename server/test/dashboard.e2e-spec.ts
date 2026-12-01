@@ -175,7 +175,6 @@ describe('Dashboard (e2e)', () => {
 
     const claves = [
       'categoriaId',
-      'dentro',
       'exceso',
       'importe',
       'limite',
@@ -188,7 +187,7 @@ describe('Dashboard (e2e)', () => {
       periodo: Item[];
     };
 
-    // Todas las categorías traen siempre los 8 campos (null si no aplica)
+    // Todas las categorías traen siempre los 7 campos (null si no aplica)
     for (const item of periodo) {
       expect(Object.keys(item).sort()).toEqual(claves);
     }
@@ -197,7 +196,6 @@ describe('Dashboard (e2e)', () => {
     expect(enPeriodo).toMatchObject({
       limite: '100',
       importe: expect.any(String),
-      dentro: expect.any(String),
       restante: expect.any(String),
       exceso: expect.any(String),
       porcentaje: expect.any(String),

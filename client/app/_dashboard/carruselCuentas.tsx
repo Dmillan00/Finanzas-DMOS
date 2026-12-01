@@ -3,28 +3,31 @@
 import type { Cuenta } from '@/components/props';
 import { useState } from 'react';
 import TarjetaCuenta from '@/components/tarjetaCuenta';
+import EmptyState from '@/components/emptyState';
 import { cn } from '@/lib/utils';
 
+// Carrusel circular de cuentas: una tarjeta a la vez, con puntos de pagina y
+// dos mitades tactiles (izquierda = anterior, derecha = siguiente)
 export default function CarruselCuentas({ cuentas }: { cuentas: Cuenta[] }) {
-  const [indice, setIndice] = useState(0);
-  const n = cuentas.length;
-  const cuenta = cuentas[indice];
+  const [index, setIndex] = useState(0);
+  const count = cuentas.length;
+  const account = cuentas[index];
 
-  function siguiente() {
-    setIndice((indice + 1) % n);
+  function next() {
+    setIndex((index + 1) % count);
   }
 
-  function anterior() {
-    setIndice((indice - 1 + n) % n);
+  function previous() {
+    setIndex((index - 1 + count) % count);
   }
 
-  if (n === 0) {
+  if (count === 0) {
     return (
       <section className="flex flex-col gap-3 min-w-0">
         <h2 className="text-xs uppercase tracking-wider text-muted-foreground">
           Cuentas
         </h2>
-        <p>Sin cuentas</p>
+        <EmptyState>Sin cuentas</EmptyState>
       </section>
     );
   }
@@ -34,21 +37,22 @@ export default function CarruselCuentas({ cuentas }: { cuentas: Cuenta[] }) {
       <h2 className="text-xs uppercase tracking-wider text-muted-foreground">
         Cuentas
       </h2>
-      <TarjetaCuenta cuenta={cuenta}>
-        {n > 1 && (
+      <TarjetaCuenta cuenta={account}>
+        {/* Con una sola cuenta no hay nada que pasar: sin puntos ni zonas */}
+        {count > 1 && (
           <>
             <ul
               aria-hidden
               className="flex gap-2 absolute right-3.5 top-3 pointer-events-none"
             >
-              {cuentas.map((c, i) => (
-                <li key={c.cuentaId}>
+              {cuentas.map((item, i) => (
+                <li key={item.cuentaId}>
                   <span
                     className={cn(
                       'block size-2 rounded-full transition-colors duration-200',
-                      i === indice ? 'bg-white' : 'bg-white/40',
+                      i === index ? 'bg-white' : 'bg-white/40',
                     )}
-                  ></span>
+                  />
                 </li>
               ))}
             </ul>
@@ -56,19 +60,19 @@ export default function CarruselCuentas({ cuentas }: { cuentas: Cuenta[] }) {
             <button
               type="button"
               aria-label="Cuenta anterior"
-              onClick={anterior}
+              onClick={previous}
               className="group/zona absolute inset-y-0 left-0 w-1/2 cursor-pointer"
             >
-              <span className="absolute inset-0 flex items-center pl-2.5 bg-linear-to-r from-black/45 to-transparent to-60% opacity-0 transition-opacity duration-150 ease-(--ease-out) group-hover/zona:opacity-100 group-focus-visible/zona:opacity-100"></span>
+              <span className="absolute inset-0 flex items-center pl-2.5 bg-linear-to-r from-black/45 to-transparent to-60% opacity-0 transition-opacity duration-150 ease-(--ease-out) group-hover/zona:opacity-100 group-focus-visible/zona:opacity-100" />
             </button>
 
             <button
               type="button"
               aria-label="Cuenta siguiente"
-              onClick={siguiente}
+              onClick={next}
               className="group/zona absolute inset-y-0 right-0 w-1/2 cursor-pointer"
             >
-              <span className="absolute inset-0 flex items-center justify-end pr-2.5 bg-linear-to-l from-black/45 to-transparent to-60% opacity-0 transition-opacity duration-150 ease-(--ease-out) group-hover/zona:opacity-100 group-focus-visible/zona:opacity-100"></span>
+              <span className="absolute inset-0 flex items-center justify-end pr-2.5 bg-linear-to-l from-black/45 to-transparent to-60% opacity-0 transition-opacity duration-150 ease-(--ease-out) group-hover/zona:opacity-100 group-focus-visible/zona:opacity-100" />
             </button>
           </>
         )}

@@ -47,7 +47,6 @@ export type GastoCategoria = {
   nombre: string;
   importe: string;
   limite: string | null;
-  dentro: string | null;
   restante: string | null;
   exceso: string | null;
   porcentaje: string | null;

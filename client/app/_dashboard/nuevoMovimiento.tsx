@@ -9,36 +9,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { ArrowDownRight, ArrowLeftRight, ArrowUpRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { PANEL_MOVIL_ANCHO } from '@/lib/estilos';
+import { ESTILO_TIPO, PANEL_MOVIL_ANCHO } from '@/lib/estilos';
 
-const BOTONES: {
-  tipo: Tipo;
-  label: string;
-  icono: typeof ArrowUpRight;
-  clases: string;
-}[] = [
-  {
-    tipo: 'INGRESO',
-    label: 'Ingreso',
-    icono: ArrowUpRight,
-    clases: 'bg-green-400',
-  },
-  {
-    tipo: 'GASTO',
-    label: 'Gasto',
-    icono: ArrowDownRight,
-    clases: 'bg-red-400',
-  },
-  {
-    tipo: 'TRANSFERENCIA',
-    label: 'Transferir',
-    icono: ArrowLeftRight,
-    clases: 'bg-primary',
-  },
+// Un boton redondo por tipo; el icono sale de ESTILO_TIPO
+const BUTTONS: { type: Tipo; label: string; classes: string }[] = [
+  { type: 'INGRESO', label: 'Ingreso', classes: 'bg-green-400' },
+  { type: 'GASTO', label: 'Gasto', classes: 'bg-red-400' },
+  { type: 'TRANSFERENCIA', label: 'Transferir', classes: 'bg-primary' },
 ];
 
+// Atajo para crear un movimiento: al tocar un tipo se abre el formulario
+// ya con ese tipo elegido.
 export default function NuevoMovimiento({
   cuentas,
   categorias,
@@ -46,7 +28,8 @@ export default function NuevoMovimiento({
   cuentas: Cuenta[];
   categorias: Categoria[];
 }) {
-  const [tipo, setTipo] = useState<Tipo | null>(null);
+  // Tipo del boton tocado; null = dialogo cerrado
+  const [type, setType] = useState<Tipo | null>(null);
 
   return (
     <section className="flex flex-col gap-3 border-t pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5 min-w-0">
@@ -55,34 +38,34 @@ export default function NuevoMovimiento({
       </h2>
 
       <div className="flex-1 flex items-center justify-around">
-        {BOTONES.map((boton) => {
-          const Icono = boton.icono;
+        {BUTTONS.map((button) => {
+          const Icon = ESTILO_TIPO[button.type].icono;
           return (
             <button
-              key={boton.tipo}
+              key={button.type}
               type="button"
-              onClick={() => setTipo(boton.tipo)}
+              onClick={() => setType(button.type)}
               className="flex flex-col items-center gap-2 text-sm transition-transform duration-150 ease-(--ease-out) active:scale-[0.97]"
             >
               <span
                 className={cn(
                   'size-15 rounded-full text-primary-foreground flex items-center justify-center',
-                  boton.clases,
+                  button.classes,
                 )}
               >
-                <Icono />
+                <Icon />
               </span>
-              {boton.label}
+              {button.label}
             </button>
           );
         })}
       </div>
 
       <Dialog
-        open={tipo !== null}
-        onOpenChange={(abierto) => {
-          if (!abierto) {
-            setTipo(null);
+        open={type !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setType(null);
           }
         }}
       >
@@ -90,12 +73,12 @@ export default function NuevoMovimiento({
           <DialogHeader>
             <DialogTitle>Nuevo Movimiento</DialogTitle>
           </DialogHeader>
-          {tipo && (
+          {type && (
             <MovimientoForm
               cuentas={cuentas}
               categorias={categorias}
-              tipoInicial={tipo}
-              onSuccess={() => setTipo(null)}
+              tipoInicial={type}
+              onSuccess={() => setType(null)}
             />
           )}
         </DialogContent>
