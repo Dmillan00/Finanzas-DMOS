@@ -57,7 +57,7 @@ export default function CategoryCarousel({
       {/* Cuantas han pasado el limite, a la derecha (el titulo va fuera, en el
           h2 de page.tsx, y el rango del periodo ya sale en "EsteMes") */}
       {overLimit > 0 && (
-        <div className="flex justify-end px-4 pt-4">
+        <div className="flex justify-end px-4 pt-4 pb-3">
           <Badge variant="destructive">
             {overLimit} {overLimit === 1 ? 'excedida' : 'excedidas'}
           </Badge>
@@ -75,7 +75,11 @@ export default function CategoryCarousel({
               // items-center: si la fila se estira, el anillo queda centrado
               'flex min-w-0 items-center p-3 sm:p-4',
               i % 2 === 0 && i + 1 < items.length && 'border-r',
-              i < 2 && items.length > 2 && 'border-b',
+              // La primera fila lleva siempre border-b (transparente si no hay
+              // segunda fila): sin él, la página con menos de 3 anillos mide
+              // 1 px menos y la caja salta al cambiar de página
+              i < 2 && 'border-b',
+              i < 2 && items.length <= 2 && 'border-transparent',
             )}
           >
             <CategoryRing category={category} />

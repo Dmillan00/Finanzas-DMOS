@@ -98,3 +98,18 @@ model Deuda {
   pagos      Movimiento[] @relation("pagos")
   recurrentes Recurrente[] @relation("deuda")
 }
+
+enum FrecuenciaRecordatorio {
+  UNA_VEZ
+  SEMANAL
+  MENSUAL
+  ANUAL
+}
+
+model Recordatorio {
+  recordatorioId Int                    @id @default(autoincrement())
+  nombre         String
+  mensaje        String?
+  frecuencia     FrecuenciaRecordatorio
+  proximaFecha   DateTime
+}

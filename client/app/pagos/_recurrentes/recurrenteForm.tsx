@@ -16,7 +16,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useActionToast, useIsMobile } from '@/lib/clientHooks';
-import SelectorFecha from './selectorFecha';
+import SelectorFecha from '@/components/selectorFecha';
 import { cn } from '@/lib/utils';
 
 // Móvil: 3 pasos, como el formulario de movimiento
