@@ -4,8 +4,10 @@ import EditarCuenta from './editarCuenta';
 import NuevaCuenta from './nuevaCuenta';
 import TarjetaCuenta from '@/components/tarjetaCuenta';
 import { connection } from 'next/server';
+import EmptyState from '@/components/emptyState';
 
 export default async function Cuentas() {
+  // Pagina dinamica: no se pre-renderiza en el build (no hay back)
   await connection();
   const responseAccount = await fetch(process.env.API_URL + '/cuentas');
 
@@ -29,27 +31,25 @@ export default async function Cuentas() {
         </div>
       </div>
 
+      {/* Sin cuentas: aviso en lugar de la lista */}
       {cuentas.length === 0 ? (
-        <p className="rounded-xl border mt-5 border-dashed py-12 text-center text-muted-foreground">
-          Sin cuentas
-        </p>
+        <EmptyState className="mt-5">Sin cuentas</EmptyState>
       ) : (
-        <div className="flex flex-col gap-6 ">
-          <ul className="grid stagger  mt-5 gap-4  grid-cols-[repeat(auto-fill,minmax(250px,1fr))]">
-            {cuentas.map((cuenta) => {
-              return (
-                <li key={cuenta.cuentaId}>
-                  <TarjetaCuenta cuenta={cuenta}>
-                    <div className="absolute top-2 right-2 flex rounded-lg bg-black/40">
-                      <EditarCuenta cuenta={cuenta} />
-                      <EliminarCuenta cuenta={cuenta} />
-                    </div>
-                  </TarjetaCuenta>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+        <ul className="grid stagger  mt-5 gap-4  grid-cols-[repeat(auto-fill,minmax(250px,1fr))]">
+          {cuentas.map((cuenta) => {
+            return (
+              <li key={cuenta.cuentaId}>
+                <TarjetaCuenta cuenta={cuenta}>
+                  {/* Botones de editar y borrar sobre la esquina de la tarjeta */}
+                  <div className="absolute top-2 right-2 flex rounded-lg bg-black/40">
+                    <EditarCuenta cuenta={cuenta} />
+                    <EliminarCuenta cuenta={cuenta} />
+                  </div>
+                </TarjetaCuenta>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </main>
   );

@@ -1,22 +1,8 @@
 import type { Dashboard } from '@/components/props';
-import { formatearMonto } from '@/libs/formatos';
-import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
+import { formatearMonto } from '@/lib/formatos';
+import { ESTILO_TIPO } from '@/lib/estilos';
 import { cn } from '@/lib/utils';
-
-const ESTILO_TIPO = {
-  GASTO: {
-    icono: ArrowDownRight,
-    clases: 'bg-red-500/15 text-red-400',
-    signo: '-',
-    colorMonto: 'text-red-400',
-  },
-  INGRESO: {
-    icono: ArrowUpRight,
-    clases: 'bg-green-500/15 text-green-400',
-    signo: '+',
-    colorMonto: 'text-sky-400',
-  },
-};
+import EmptyState from '@/components/emptyState';
 
 export default function UltimosMovimientos({
   ultimos,
@@ -28,9 +14,7 @@ export default function UltimosMovimientos({
       <h2 className="text-sm text-muted-foreground">Últimos movimientos</h2>
 
       {ultimos.length === 0 ? (
-        <p className="flex-1 rounded-xl border border-dashed py-12 text-center text-muted-foreground">
-          Sin movimientos
-        </p>
+        <EmptyState className="flex-1">Sin movimientos</EmptyState>
       ) : (
         <ul className="flex flex-1 flex-col bg-card border rounded-xl divide-y">
           {ultimos.map((m) => {

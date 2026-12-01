@@ -3,27 +3,19 @@ import EliminarCategoria from './eliminarCategoria';
 import EditarCategoria from './editarCategoria';
 import { connection } from 'next/server';
 import NuevaCategoria from './nuevaCategoria';
-import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
+import { ESTILO_TIPO } from '@/lib/estilos';
 import { cn } from '@/lib/utils';
 import TextoDesplegable from '@/components/textoDesplegable';
+import EmptyState from '@/components/emptyState';
 
-const ESTILO_TIPO = {
-  GASTO: {
-    icono: ArrowDownRight,
-    clases: 'bg-red-500/15 text-red-400',
-  },
-  INGRESO: {
-    icono: ArrowUpRight,
-    clases: 'bg-green-500/15 text-green-400',
-  },
-};
-
+// Orden y titulo de las listas en que se divide la pagina
 const SECCIONES = [
   { tipo: 'INGRESO', titulo: 'Ingresos' },
   { tipo: 'GASTO', titulo: 'Gastos' },
 ] as const;
 
 export default async function Categorias() {
+  // Pagina dinamica: no se pre-renderiza en el build (no hay back)
   await connection();
   const responseCategory = await fetch(process.env.API_URL + '/categorias');
   if (!responseCategory.ok) {
@@ -45,10 +37,9 @@ export default async function Categorias() {
         </div>
       </div>
 
+      {/* Sin ninguna categoria: un solo aviso en lugar de las dos secciones */}
       {categorias.length === 0 ? (
-        <p className="rounded-xl border border-dashed py-12 text-center text-muted-foreground">
-          Sin categorías
-        </p>
+        <EmptyState>Sin categorías</EmptyState>
       ) : (
         <div className="flex flex-col stagger  gap-6 mt-5">
           {SECCIONES.map((seccion) => {
@@ -61,10 +52,9 @@ export default async function Categorias() {
                 <p className="text-sm text-muted-foreground mb-2">
                   {seccion.titulo} · {lista.length}
                 </p>
+                {/* Hay categorias, pero ninguna de este tipo (ingreso o gasto) */}
                 {lista.length === 0 ? (
-                  <p className="rounded-xl border border-dashed py-12 text-center text-muted-foreground">
-                    Sin categorías
-                  </p>
+                  <EmptyState>Sin categorías</EmptyState>
                 ) : (
                   <ul className="rounded-xl border divide-y overflow-hidden">
                     {lista.map((categoria) => {
@@ -73,9 +63,8 @@ export default async function Categorias() {
 
                       return (
                         <li
-                          className="flex items-center gap-4 px-4 py-3"
+                          className="flex items-center gap-4 px-4 py-3 bg-card"
                           key={categoria.categoriaId}
-                          style={{ backgroundColor: 'var(--card)' }}
                         >
                           <div
                             className={cn(
@@ -83,7 +72,7 @@ export default async function Categorias() {
                               estilo.clases,
                             )}
                           >
-                            <Icono></Icono>
+                            <Icono />
                           </div>
                           <TextoDesplegable principal={categoria.nombre} />
 

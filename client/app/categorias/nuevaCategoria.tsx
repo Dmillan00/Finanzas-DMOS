@@ -10,17 +10,18 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { PlusIcon } from 'lucide-react';
-import { PANEL_MOVIL } from '@/libs/estilos';
+import { PANEL_MOVIL } from '@/lib/estilos';
 
 export default function NuevaCategoria() {
-  const [abierto, setAbierto] = useState(false);
+  const [open, setOpen] = useState(false);
 
   return (
-    <Dialog open={abierto} onOpenChange={setAbierto}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         render={
           <Button variant={'default'}>
-            <PlusIcon></PlusIcon>Nuevo
+            <PlusIcon />
+            Nuevo
           </Button>
         }
       />
@@ -28,7 +29,8 @@ export default function NuevaCategoria() {
         <DialogHeader>
           <DialogTitle>Nueva Categoría</DialogTitle>
         </DialogHeader>
-        {abierto && <CategoriaForm onExito={() => setAbierto(false)} />}
+        {/* Solo se monta abierto, asi el form arranca limpio cada vez */}
+        {open && <CategoriaForm onSuccess={() => setOpen(false)} />}
       </DialogContent>
     </Dialog>
   );

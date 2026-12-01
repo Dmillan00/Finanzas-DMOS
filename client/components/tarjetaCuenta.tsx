@@ -1,6 +1,6 @@
 import type { Cuenta } from './props';
 import Image from 'next/image';
-import { formatearMonto } from '@/libs/formatos';
+import { formatearMonto } from '@/lib/formatos';
 import { cn } from '@/lib/utils';
 
 const imgs: Record<string, string> = {

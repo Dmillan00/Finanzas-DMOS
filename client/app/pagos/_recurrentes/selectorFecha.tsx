@@ -11,16 +11,16 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import { formatearPeriodo } from '@/libs/formatos';
+import { formatearPeriodo } from '@/lib/formatos';
 
 // proximaFecha llega como medianoche UTC: se pasa a un Date local del
 // mismo día para que el calendario marque el día correcto
-function desdeIsoUTC(iso: string) {
-  const fecha = new Date(iso);
+function fromUtcIso(iso: string) {
+  const utcDate = new Date(iso);
   return new Date(
-    fecha.getUTCFullYear(),
-    fecha.getUTCMonth(),
-    fecha.getUTCDate(),
+    utcDate.getUTCFullYear(),
+    utcDate.getUTCMonth(),
+    utcDate.getUTCDate(),
   );
 }
 
@@ -34,10 +34,12 @@ export default function SelectorFecha({
   name: string;
   inicialIso?: string;
 }) {
-  const [fecha, setFecha] = useState<Date | undefined>(() =>
-    inicialIso ? desdeIsoUTC(inicialIso) : new Date(),
+  // Fecha elegida: la inicial si viene, hoy si no
+  const [date, setDate] = useState<Date | undefined>(() =>
+    inicialIso ? fromUtcIso(inicialIso) : new Date(),
   );
-  const valor = fecha ? format(fecha, 'yyyy-MM-dd') : '';
+  // Lo que viaja en el form: texto 'yyyy-MM-dd'
+  const value = date ? format(date, 'yyyy-MM-dd') : '';
 
   return (
     <>
@@ -51,15 +53,15 @@ export default function SelectorFecha({
               variant={'outline'}
             >
               <Calendar1Icon />
-              {fecha ? formatearPeriodo(valor + 'T00:00:00Z') : 'Elige fecha'}
+              {date ? formatearPeriodo(value + 'T00:00:00Z') : 'Elige fecha'}
             </Button>
           }
-        ></PopoverTrigger>
+        />
         <PopoverContent>
-          <Calendar mode="single" selected={fecha} onSelect={setFecha} />
+          <Calendar mode="single" selected={date} onSelect={setDate} />
         </PopoverContent>
       </Popover>
-      <Input type="hidden" name={name} value={valor} />
+      <Input type="hidden" name={name} value={value} />
     </>
   );
 }

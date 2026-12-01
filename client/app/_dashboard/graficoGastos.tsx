@@ -1,7 +1,7 @@
 'use client';
 import type { GastoCategoria } from '@/components/props';
 import { useState } from 'react';
-import { useEsMovil } from '@/libs/useEsMovil';
+import { useEsMovil } from '@/lib/clientHooks';
 import type { ChartConfig } from '@/components/ui/chart';
 import { ChartContainer } from '@/components/ui/chart';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -27,7 +27,7 @@ import {
   useYAxisScale,
 } from 'recharts';
 import type { BarShapeProps } from 'recharts';
-import { formatearMonto } from '@/libs/formatos';
+import { formatearMonto } from '@/lib/formatos';
 
 const config: ChartConfig = {
   dentro: { label: 'Dentro', color: 'var(--primary)' },

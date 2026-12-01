@@ -12,7 +12,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { PlusIcon } from 'lucide-react';
-import { PANEL_MOVIL_ANCHO } from '@/libs/estilos';
+import { PANEL_MOVIL_ANCHO } from '@/lib/estilos';
 
 export default function NuevoRecurrente({
   cuentas,
@@ -23,10 +23,10 @@ export default function NuevoRecurrente({
   categorias: Categoria[];
   deudas: Deuda[];
 }) {
-  const [abierto, setAbierto] = useState(false);
+  const [open, setOpen] = useState(false);
 
   return (
-    <Dialog open={abierto} onOpenChange={setAbierto}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         render={
           <Button variant={'default'}>
@@ -39,12 +39,13 @@ export default function NuevoRecurrente({
         <DialogHeader>
           <DialogTitle>Nuevo Recurrente</DialogTitle>
         </DialogHeader>
-        {abierto && (
+        {/* Solo se monta abierto, asi el form arranca limpio cada vez */}
+        {open && (
           <RecurrenteForm
             cuentas={cuentas}
             categorias={categorias}
             deudas={deudas}
-            onExito={() => setAbierto(false)}
+            onSuccess={() => setOpen(false)}
           />
         )}
       </DialogContent>

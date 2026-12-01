@@ -7,24 +7,17 @@ import type {
 } from '@/components/props';
 import { Repeat } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { formatearMonto, formatearPeriodo } from '@/libs/formatos';
+import {
+  diasHasta,
+  formatearMonto,
+  formatearPeriodo,
+  textoDias,
+} from '@/lib/formatos';
+import { ESTILO_TIPO } from '@/lib/estilos';
 import { Badge } from '@/components/ui/badge';
+import EmptyState from '@/components/emptyState';
 import TextoDesplegable from '@/components/textoDesplegable';
 import AccionesRecurrente from './accionesRecurrente';
-import { diasHasta, textoDias } from './utils';
-
-const ESTILO_TIPO = {
-  GASTO: {
-    clases: 'bg-red-500/15 text-red-400',
-    signo: '-',
-    colorMonto: 'text-red-400',
-  },
-  INGRESO: {
-    clases: 'bg-green-500/15 text-green-400',
-    signo: '+',
-    colorMonto: 'text-sky-400',
-  },
-};
 
 export default function ListaRecurrentes({
   resumen,
@@ -42,6 +35,7 @@ export default function ListaRecurrentes({
   const nombreCuenta = new Map(cuentas.map((c) => [c.cuentaId, c.nombre]));
   const nombreDeuda = new Map(deudas.map((d) => [d.deudaId, d.nombre]));
 
+  // Listas en que se divide la pestaña: suscripciones, pagos fijos y pausados
   const activos = recurrentes.filter((r) => r.activo);
   const secciones = [
     {
@@ -62,11 +56,7 @@ export default function ListaRecurrentes({
   const proximo = activos[0];
 
   if (recurrentes.length === 0) {
-    return (
-      <p className="mt-5 rounded-xl border border-dashed py-12 text-center text-muted-foreground">
-        Sin recurrentes
-      </p>
-    );
+    return <EmptyState className="mt-5">Sin recurrentes</EmptyState>;
   }
 
   return (
@@ -138,8 +128,7 @@ export default function ListaRecurrentes({
                 return (
                   <li
                     key={recurrente.recurrenteId}
-                    className="flex flex-wrap items-center gap-3 lg:flex-nowrap lg:gap-4 px-4 py-3"
-                    style={{ backgroundColor: 'var(--card)' }}
+                    className="flex flex-wrap items-center gap-3 lg:flex-nowrap lg:gap-4 px-4 py-3 bg-card"
                   >
                     <div
                       className={cn(

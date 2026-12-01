@@ -2,7 +2,7 @@
 
 import { TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { formatearMonto } from '@/libs/formatos';
+import { formatearMonto } from '@/lib/formatos';
 
 // Si el pago supera lo que queda de la deuda, avisa y ofrece recortarlo.
 // El formulario no deja enviar hasta que se ajuste (el back también lo bloquea).

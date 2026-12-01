@@ -8,25 +8,25 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { PANEL_MOVIL_ANCHO } from '@/libs/estilos';
+import { PANEL_MOVIL_ANCHO } from '@/lib/estilos';
 
 export default function EditarMovimiento({
   cuentas,
   categorias,
   deudas,
   movimiento,
-  abierto,
-  onAbiertoChange,
+  open,
+  onOpenChange,
 }: {
   cuentas: Cuenta[];
   categorias: Categoria[];
   deudas?: Deuda[];
   movimiento: Movimiento;
-  abierto: boolean;
-  onAbiertoChange: (abierto: boolean) => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }) {
   return (
-    <Dialog open={abierto} onOpenChange={onAbiertoChange}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={PANEL_MOVIL_ANCHO}>
         <DialogHeader>
           <DialogTitle>
@@ -34,13 +34,14 @@ export default function EditarMovimiento({
             <span className="text-primary">{movimiento.nombre}</span>
           </DialogTitle>
         </DialogHeader>
-        {abierto && (
+        {/* Solo se monta abierto, asi el form arranca limpio cada vez */}
+        {open && (
           <MovimientoForm
             cuentas={cuentas}
             categorias={categorias}
             deudas={deudas}
             movimiento={movimiento}
-            onExito={() => onAbiertoChange(false)}
+            onSuccess={() => onOpenChange(false)}
           />
         )}
       </DialogContent>

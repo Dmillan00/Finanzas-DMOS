@@ -9,14 +9,15 @@ import type {
 import { connection } from 'next/server';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
-import ListaRecurrentes from './listaRecurrentes';
-import ListaDeudas from './listaDeudas';
-import NuevoRecurrente from './nuevoRecurrente';
-import NuevaDeuda from './nuevaDeuda';
+import ListaRecurrentes from './_recurrentes/listaRecurrentes';
+import ListaDeudas from './_deudas/listaDeudas';
+import NuevoRecurrente from './_recurrentes/nuevoRecurrente';
+import NuevaDeuda from './_deudas/nuevaDeuda';
 
-const PESTANAS = [
-  { valor: 'recurrentes', label: 'Recurrentes' },
-  { valor: 'deudas', label: 'Deudas' },
+// Pestañas de la pagina; la activa se guarda en la URL (?tab=)
+const TABS = [
+  { value: 'recurrentes', label: 'Recurrentes' },
+  { value: 'deudas', label: 'Deudas' },
 ] as const;
 
 export default async function Pagos({
@@ -78,19 +79,19 @@ export default async function Pagos({
 
       {/* Pestañas por searchParams: la página sigue siendo Server Component */}
       <nav aria-label="Secciones de pagos" className="mt-4 flex gap-6 border-b">
-        {PESTANAS.map((p) => (
+        {TABS.map((item) => (
           <Link
-            key={p.valor}
-            href={'/pagos?tab=' + p.valor}
-            aria-current={tab === p.valor ? 'page' : undefined}
+            key={item.value}
+            href={'/pagos?tab=' + item.value}
+            aria-current={tab === item.value ? 'page' : undefined}
             className={cn(
               '-mb-px border-b-2 py-2 font-medium transition-colors',
-              tab === p.valor
+              tab === item.value
                 ? 'border-primary text-foreground'
                 : 'border-transparent text-muted-foreground hover:text-foreground',
             )}
           >
-            {p.label}
+            {item.label}
           </Link>
         ))}
       </nav>

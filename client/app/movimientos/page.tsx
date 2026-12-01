@@ -1,8 +1,9 @@
-import { formatearDia, formatearMonto } from '@/libs/formatos';
+import { formatearDia, formatearMonto } from '@/lib/formatos';
 import type { Cuenta, Categoria, Deuda, Movimiento } from '@/components/props';
-import { ArrowLeftRight, ArrowDownRight, ArrowUpRight } from 'lucide-react';
-import AccionesMovimiento from './accionesMovimiento';
+import { ESTILO_TIPO } from '@/lib/estilos';
+import MovimientoMenu from './movimientoMenu';
 import TextoDesplegable from '@/components/textoDesplegable';
+import EmptyState from '@/components/emptyState';
 import { Button } from '@/components/ui/button';
 import { connection } from 'next/server';
 import NuevoMovimiento from './nuevoMovimiento';
@@ -16,33 +17,15 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-const ESTILO_TIPO = {
-  GASTO: {
-    icono: ArrowDownRight,
-    clases: 'bg-red-500/15 text-red-400',
-    signo: '-',
-    colorMonto: 'text-red-400',
-  },
-  INGRESO: {
-    icono: ArrowUpRight,
-    clases: 'bg-green-500/15 text-green-400',
-    signo: '+',
-    colorMonto: 'text-sky-400',
-  },
-  TRANSFERENCIA: {
-    icono: ArrowLeftRight,
-    clases: 'bg-primary/15 text-primary',
-    signo: '',
-    colorMonto: '',
-  },
-};
 
 export default async function Movimientos({
   searchParams,
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
+  // Pagina dinamica: no se pre-renderiza en el build (no hay back)
   await connection();
+  // Filtro por mes y año en la URL; si no son validos, se usa el mes actual
   const params = await searchParams;
 
   let year = Number(params.year);
@@ -103,6 +86,7 @@ export default async function Movimientos({
     { label: 'Diciembre', value: '12' },
   ];
 
+  // Agrupa los movimientos por dia para pintar una lista por cada uno
   const grupos = new Map<string, Movimiento[]>();
 
   for (const mov of movimientos) {
@@ -166,10 +150,11 @@ export default async function Movimientos({
         </div>
       </div>
 
+      {/* Sin movimientos en el mes elegido: aviso en lugar de las listas */}
       {grupos.size === 0 ? (
-        <p className="mt-5 rounded-xl border border-dashed py-12 text-center text-muted-foreground">
+        <EmptyState className="mt-5">
           Sin movimientos en {selectMeses[month - 1].label} de {year}
-        </p>
+        </EmptyState>
       ) : (
         <div className="flex flex-col stagger  gap-6 mt-5">
           {[...grupos].map(([dia, lista]) => (
@@ -204,9 +189,8 @@ export default async function Movimientos({
 
                   return (
                     <li
-                      className="flex items-center gap-4 px-4 py-3"
+                      className="flex items-center gap-4 px-4 py-3 bg-card"
                       key={movimiento.movimientoId}
-                      style={{ backgroundColor: 'var(--card)' }}
                     >
                       <div
                         className={cn(
@@ -214,7 +198,7 @@ export default async function Movimientos({
                           estilo.clases,
                         )}
                       >
-                        <Icono></Icono>
+                        <Icono />
                       </div>
                       <TextoDesplegable
                         principal={movimiento.nombre}
@@ -231,7 +215,7 @@ export default async function Movimientos({
                         {formatearMonto(movimiento.monto)}
                       </p>
 
-                      <AccionesMovimiento
+                      <MovimientoMenu
                         cuentas={cuentas}
                         categorias={categorias}
                         deudas={deudas}

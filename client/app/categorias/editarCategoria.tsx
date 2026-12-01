@@ -12,17 +12,17 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { PANEL_MOVIL } from '@/libs/estilos';
+import { PANEL_MOVIL } from '@/lib/estilos';
 
 export default function EditarCategoria({
   categoria,
 }: {
   categoria: Categoria;
 }) {
-  const [abierto, setAbierto] = useState(false);
+  const [open, setOpen] = useState(false);
 
   return (
-    <Dialog open={abierto} onOpenChange={setAbierto}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         render={
           <Button
@@ -30,7 +30,7 @@ export default function EditarCategoria({
             className={'text-muted-foreground '}
             size="icon-sm"
           >
-            <Pencil></Pencil>
+            <Pencil />
           </Button>
         }
       />
@@ -41,10 +41,11 @@ export default function EditarCategoria({
             <span className="text-primary">{categoria.nombre}</span>
           </DialogTitle>
         </DialogHeader>
-        {abierto && (
+        {/* Solo se monta abierto, asi el form arranca limpio cada vez */}
+        {open && (
           <CategoriaForm
             categoria={categoria}
-            onExito={() => setAbierto(false)}
+            onSuccess={() => setOpen(false)}
           />
         )}
       </DialogContent>

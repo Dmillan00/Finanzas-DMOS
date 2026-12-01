@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { ArrowDownRight, ArrowLeftRight, ArrowUpRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { PANEL_MOVIL_ANCHO } from '@/libs/estilos';
+import { PANEL_MOVIL_ANCHO } from '@/lib/estilos';
 
 const BOTONES: {
   tipo: Tipo;
@@ -95,7 +95,7 @@ export default function NuevoMovimiento({
               cuentas={cuentas}
               categorias={categorias}
               tipoInicial={tipo}
-              onExito={() => setTipo(null)}
+              onSuccess={() => setTipo(null)}
             />
           )}
         </DialogContent>

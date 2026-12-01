@@ -12,7 +12,9 @@ import {
 import EditarMovimiento from './editarMovimiento';
 import EliminarMovimiento from './eliminarMovimiento';
 
-export default function AccionesMovimiento({
+// Botones de editar y borrar de cada fila (iconos en PC, menu en movil).
+// Guarda el estado de abierto de los dos dialogos y se lo pasa a cada uno
+export default function MovimientoMenu({
   cuentas,
   categorias,
   deudas,
@@ -23,8 +25,8 @@ export default function AccionesMovimiento({
   deudas?: Deuda[];
   movimiento: Movimiento;
 }) {
-  const [editarAbierto, setEditarAbierto] = useState(false);
-  const [eliminarAbierto, setEliminarAbierto] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   return (
     <>
@@ -35,7 +37,7 @@ export default function AccionesMovimiento({
           className={'text-muted-foreground'}
           size="icon-sm"
           aria-label="Editar"
-          onClick={() => setEditarAbierto(true)}
+          onClick={() => setEditOpen(true)}
         >
           <Pencil />
         </Button>
@@ -44,7 +46,7 @@ export default function AccionesMovimiento({
           className={'text-muted-foreground hover:text-destructive'}
           size="icon-sm"
           aria-label="Borrar"
-          onClick={() => setEliminarAbierto(true)}
+          onClick={() => setDeleteOpen(true)}
         >
           <Trash />
         </Button>
@@ -66,13 +68,13 @@ export default function AccionesMovimiento({
             }
           />
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => setEditarAbierto(true)}>
+            <DropdownMenuItem onClick={() => setEditOpen(true)}>
               <Pencil />
               Editar
             </DropdownMenuItem>
             <DropdownMenuItem
               variant="destructive"
-              onClick={() => setEliminarAbierto(true)}
+              onClick={() => setDeleteOpen(true)}
             >
               <Trash />
               Borrar
@@ -87,13 +89,13 @@ export default function AccionesMovimiento({
         categorias={categorias}
         deudas={deudas}
         movimiento={movimiento}
-        abierto={editarAbierto}
-        onAbiertoChange={setEditarAbierto}
+        open={editOpen}
+        onOpenChange={setEditOpen}
       />
       <EliminarMovimiento
         movimiento={movimiento}
-        abierto={eliminarAbierto}
-        onAbiertoChange={setEliminarAbierto}
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
       />
     </>
   );

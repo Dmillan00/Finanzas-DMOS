@@ -1,7 +1,7 @@
 'use client';
 
-import { useActionState, useEffect, useState } from 'react';
-import { crearRecurrente, editarRecurrente } from './actions';
+import { useActionState, useState } from 'react';
+import { createRecurrent, updateRecurrent } from './actions';
 import type { Categoria, Cuenta, Deuda, Recurrente } from '@/components/props';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Button } from '@/components/ui/button';
@@ -15,84 +15,79 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { toast } from 'sonner';
+import { useActionToast, useEsMovil } from '@/lib/clientHooks';
 import SelectorFecha from './selectorFecha';
 import { cn } from '@/lib/utils';
-import { useEsMovil } from '@/libs/useEsMovil';
 
 // Móvil: 3 pasos, como el formulario de movimiento
-const PASOS = ['Importe', 'Cuenta', 'Detalles'];
+const STEPS = ['Importe', 'Cuenta', 'Detalles'];
 
-const selectTipo = [
+const TYPE_OPTIONS = [
   { label: 'Gasto', value: 'GASTO' },
   { label: 'Ingreso', value: 'INGRESO' },
 ];
 
-const selectPeriodicidad = [
+const PERIODICITY_OPTIONS = [
   { label: 'Mensual', value: 'MENSUAL' },
   { label: 'Anual', value: 'ANUAL' },
 ];
 
+// Form compartido: con recurrente edita, sin el crea. onSuccess cierra el dialogo
 export default function RecurrenteForm({
   cuentas,
   categorias,
   deudas,
   recurrente,
-  onExito,
+  onSuccess,
 }: {
   cuentas: Cuenta[];
   categorias: Categoria[];
   deudas: Deuda[];
   recurrente?: Recurrente;
-  onExito?: () => void;
+  onSuccess?: () => void;
 }) {
-  const accion = recurrente
-    ? editarRecurrente.bind(null, recurrente.recurrenteId)
-    : crearRecurrente;
+  const action = recurrente
+    ? updateRecurrent.bind(null, recurrente.recurrenteId)
+    : createRecurrent;
 
-  const [state, formAction, pending] = useActionState(accion, {
+  const [state, formAction, isPending] = useActionState(action, {
     ok: false,
     message: '',
   });
 
-  const [tipo, setTipo] = useState<string>(recurrente?.tipo ?? 'GASTO');
+  // Tipo elegido: define las categorias y si se ofrece la deuda (solo GASTO)
+  const [type, setType] = useState<string>(recurrente?.tipo ?? 'GASTO');
   // Móvil: los campos de otros pasos se ocultan con CSS (no se desmontan)
   // para que lleguen al FormData. En PC (lg) se ve todo a la vez.
-  const [paso, setPaso] = useState(1);
-  const esMovil = useEsMovil();
-  const enPaso = (n: number) => (paso === n ? '' : 'hidden lg:flex');
+  const [step, setStep] = useState(1);
+  const isMobile = useEsMovil();
+  // Clases de cada campo: visible en su paso, oculto en los demas (salvo en PC)
+  const inStep = (stepNumber: number) =>
+    step === stepNumber ? '' : 'hidden lg:flex';
 
-  const [esSuscripcion, setEsSuscripcion] = useState(
+  // El checkbox no viaja en el FormData: se manda con un input oculto
+  const [isSubscription, setIsSubscription] = useState(
     recurrente?.esSuscripcion ?? false,
   );
 
-  useEffect(() => {
-    if (!state.message) {
-      return;
-    }
+  // Toast con el resultado de la action; si fue bien, llama a onSuccess
+  useActionToast(state, onSuccess);
 
-    if (state.ok) {
-      toast.success(state.message);
-      onExito?.();
-    } else {
-      toast.error(state.message);
-    }
-  }, [state, onExito]);
-
-  const selectCuenta = cuentas.map((cuenta) => ({
+  const accountOptions = cuentas.map((cuenta) => ({
     label: cuenta.nombre,
     value: cuenta.cuentaId,
   }));
 
-  const selectCategoria = categorias
-    .filter((categoria) => categoria.tipo === tipo)
+  // Solo las categorias del tipo elegido
+  const categoryOptions = categorias
+    .filter((categoria) => categoria.tipo === type)
     .map((categoria) => ({
       label: categoria.nombre,
       value: categoria.categoriaId,
     }));
 
   // 'ninguna' = sin deuda (en editar, desenlaza)
-  const selectDeuda = [
+  const debtOptions = [
     { label: 'Sin deuda', value: 'ninguna' },
     // Las saldadas no se ofrecen, salvo la que ya tenga enlazada
     ...deudas
@@ -105,13 +100,12 @@ export default function RecurrenteForm({
       })),
   ];
 
-  const textButton = recurrente
-    ? pending
-      ? 'Guardando...'
-      : 'Guardar'
-    : pending
-      ? 'Creando...'
-      : 'Crear';
+  // Par de textos segun editar o crear; luego se elige segun isPending
+  const labels = recurrente
+    ? { idle: 'Guardar', pending: 'Guardando...' }
+    : { idle: 'Crear', pending: 'Creando...' };
+
+  const buttonText = isPending ? labels.pending : labels.idle;
 
   return (
     <form
@@ -120,12 +114,12 @@ export default function RecurrenteForm({
         // Móvil: Intro en los pasos 1-2 pasa al siguiente paso en vez de enviar
         if (
           e.key === 'Enter' &&
-          esMovil &&
-          paso < 3 &&
+          isMobile &&
+          step < 3 &&
           e.target instanceof HTMLInputElement
         ) {
           e.preventDefault();
-          setPaso(paso + 1);
+          setStep(step + 1);
         }
       }}
     >
@@ -134,36 +128,38 @@ export default function RecurrenteForm({
         aria-label="Pasos"
         className="mb-5 grid grid-cols-3 gap-1.5 lg:hidden"
       >
-        {PASOS.map((nombre, i) => {
-          const n = i + 1;
+        {STEPS.map((label, index) => {
+          const stepNumber = index + 1;
           return (
             <button
-              key={nombre}
+              key={label}
               type="button"
-              onClick={() => setPaso(n)}
-              aria-current={paso === n ? 'step' : undefined}
+              onClick={() => setStep(stepNumber)}
+              aria-current={step === stepNumber ? 'step' : undefined}
               className="flex min-h-11 flex-col justify-center gap-1.5 text-left"
             >
               <span
                 className={cn(
                   'h-1 w-full rounded-full',
-                  n <= paso ? 'bg-primary' : 'bg-muted',
+                  stepNumber <= step ? 'bg-primary' : 'bg-muted',
                 )}
               />
               <span
                 className={cn(
                   'text-xs',
-                  paso === n ? 'text-foreground' : 'text-muted-foreground',
+                  step === stepNumber
+                    ? 'text-foreground'
+                    : 'text-muted-foreground',
                 )}
               >
-                {nombre}
+                {label}
               </span>
             </button>
           );
         })}
       </nav>
       <FieldGroup className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Field className={enPaso(3)}>
+        <Field className={inStep(3)}>
           <FieldLabel htmlFor="nombre">Nombre</FieldLabel>
           <Input
             id="nombre"
@@ -173,32 +169,33 @@ export default function RecurrenteForm({
             placeholder="Netflix"
           />
         </Field>
-        <Field className={enPaso(1)}>
+        <Field className={inStep(1)}>
           <FieldLabel htmlFor="monto">Importe</FieldLabel>
           <Input
             id="monto"
             name="monto"
             type="number"
-            step="0.01"
+            step={0.01}
             placeholder="0,00€"
             defaultValue={recurrente?.monto ?? ''}
           />
         </Field>
 
-        <Field className={enPaso(1)}>
+        <Field className={inStep(1)}>
           <FieldLabel htmlFor="tipo">Tipo</FieldLabel>
+          {/* Al editar solo se muestra: el tipo no se cambia */}
           {recurrente ? (
             <p className="text-sm text-muted-foreground">
               {recurrente.tipo === 'GASTO' ? 'Gasto' : 'Ingreso'}
             </p>
           ) : (
             <Select
-              items={selectTipo}
+              items={TYPE_OPTIONS}
               name="tipo"
-              value={tipo}
+              value={type}
               onValueChange={(value) => {
                 if (value !== null) {
-                  setTipo(value);
+                  setType(value);
                 }
               }}
             >
@@ -207,7 +204,7 @@ export default function RecurrenteForm({
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  {selectTipo.map((item) => (
+                  {TYPE_OPTIONS.map((item) => (
                     <SelectItem key={item.value} value={item.value}>
                       {item.label}
                     </SelectItem>
@@ -217,10 +214,10 @@ export default function RecurrenteForm({
             </Select>
           )}
         </Field>
-        <Field className={enPaso(2)}>
+        <Field className={inStep(2)}>
           <FieldLabel htmlFor="periodicidad">Periodicidad</FieldLabel>
           <Select
-            items={selectPeriodicidad}
+            items={PERIODICITY_OPTIONS}
             name="periodicidad"
             defaultValue={recurrente?.periodicidad ?? 'MENSUAL'}
           >
@@ -229,7 +226,7 @@ export default function RecurrenteForm({
             </SelectTrigger>
             <SelectContent>
               <SelectGroup>
-                {selectPeriodicidad.map((item) => (
+                {PERIODICITY_OPTIONS.map((item) => (
                   <SelectItem key={item.value} value={item.value}>
                     {item.label}
                   </SelectItem>
@@ -239,10 +236,10 @@ export default function RecurrenteForm({
           </Select>
         </Field>
 
-        <Field className={enPaso(2)}>
+        <Field className={inStep(2)}>
           <FieldLabel htmlFor="cuentaId">Cuenta</FieldLabel>
           <Select
-            items={selectCuenta}
+            items={accountOptions}
             name="cuentaId"
             defaultValue={recurrente?.cuentaId ?? null}
           >
@@ -251,20 +248,21 @@ export default function RecurrenteForm({
             </SelectTrigger>
             <SelectContent>
               <SelectGroup>
-                {selectCuenta.map((cuenta) => (
-                  <SelectItem key={cuenta.value} value={cuenta.value}>
-                    {cuenta.label}
+                {accountOptions.map((account) => (
+                  <SelectItem key={account.value} value={account.value}>
+                    {account.label}
                   </SelectItem>
                 ))}
               </SelectGroup>
             </SelectContent>
           </Select>
         </Field>
-        <Field className={enPaso(2)}>
+        <Field className={inStep(2)}>
           <FieldLabel htmlFor="categoriaId">Categoría</FieldLabel>
+          {/* key={type}: al cambiar de tipo se reinicia el select */}
           <Select
-            items={selectCategoria}
-            key={tipo}
+            items={categoryOptions}
+            key={type}
             name="categoriaId"
             defaultValue={recurrente?.categoriaId ?? null}
           >
@@ -273,9 +271,9 @@ export default function RecurrenteForm({
             </SelectTrigger>
             <SelectContent>
               <SelectGroup>
-                {selectCategoria.map((categoria) => (
-                  <SelectItem key={categoria.value} value={categoria.value}>
-                    {categoria.label}
+                {categoryOptions.map((category) => (
+                  <SelectItem key={category.value} value={category.value}>
+                    {category.label}
                   </SelectItem>
                 ))}
               </SelectGroup>
@@ -283,7 +281,7 @@ export default function RecurrenteForm({
           </Select>
         </Field>
 
-        <Field className={enPaso(3)}>
+        <Field className={inStep(3)}>
           <FieldLabel htmlFor="proximaFecha">Próximo pago</FieldLabel>
           <SelectorFecha
             id="proximaFecha"
@@ -291,11 +289,11 @@ export default function RecurrenteForm({
             inicialIso={recurrente?.proximaFecha}
           />
         </Field>
-        {tipo === 'GASTO' && (
-          <Field className={enPaso(3)}>
+        {type === 'GASTO' && (
+          <Field className={inStep(3)}>
             <FieldLabel htmlFor="deudaId">Deuda (Opcional)</FieldLabel>
             <Select
-              items={selectDeuda}
+              items={debtOptions}
               name="deudaId"
               defaultValue={
                 recurrente?.deudaId ? String(recurrente.deudaId) : 'ninguna'
@@ -306,9 +304,9 @@ export default function RecurrenteForm({
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  {selectDeuda.map((deuda) => (
-                    <SelectItem key={deuda.value} value={deuda.value}>
-                      {deuda.label}
+                  {debtOptions.map((debt) => (
+                    <SelectItem key={debt.value} value={debt.value}>
+                      {debt.label}
                     </SelectItem>
                   ))}
                 </SelectGroup>
@@ -319,30 +317,30 @@ export default function RecurrenteForm({
 
         <Field
           orientation="horizontal"
-          className={cn('lg:col-span-2', enPaso(3))}
+          className={cn('lg:col-span-2', inStep(3))}
         >
           <Checkbox
             id="esSuscripcion"
-            checked={esSuscripcion}
-            onCheckedChange={(checked) => setEsSuscripcion(checked === true)}
+            checked={isSubscription}
+            onCheckedChange={(checked) => setIsSubscription(checked === true)}
           />
           <FieldLabel htmlFor="esSuscripcion">Es una suscripción</FieldLabel>
           <input
             type="hidden"
             name="esSuscripcion"
-            value={String(esSuscripcion)}
+            value={String(isSubscription)}
           />
         </Field>
 
         <Button
           type="submit"
-          disabled={pending}
+          disabled={isPending}
           className={cn(
             'mt-2 h-12 text-base font-bold lg:col-span-2 lg:mt-0 lg:h-9 lg:text-sm',
-            enPaso(3),
+            inStep(3),
           )}
         >
-          {textButton}
+          {buttonText}
         </Button>
       </FieldGroup>
     </form>

@@ -1,5 +1,5 @@
 import type { Dashboard } from '@/components/props';
-import { formatearPeriodo, formatearMonto } from '@/libs/formatos';
+import { formatearPeriodo, formatearMonto } from '@/lib/formatos';
 import { cn } from '@/lib/utils';
 
 export default function EsteMes({

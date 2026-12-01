@@ -11,13 +11,13 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { PlusIcon } from 'lucide-react';
-import { PANEL_MOVIL } from '@/libs/estilos';
+import { PANEL_MOVIL } from '@/lib/estilos';
 
 export default function NuevaDeuda() {
-  const [abierto, setAbierto] = useState(false);
+  const [open, setOpen] = useState(false);
 
   return (
-    <Dialog open={abierto} onOpenChange={setAbierto}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         render={
           <Button variant={'default'}>
@@ -30,7 +30,8 @@ export default function NuevaDeuda() {
         <DialogHeader>
           <DialogTitle>Nueva Deuda</DialogTitle>
         </DialogHeader>
-        {abierto && <DeudaForm onExito={() => setAbierto(false)} />}
+        {/* Solo se monta abierto, asi el form arranca limpio cada vez */}
+        {open && <DeudaForm onSuccess={() => setOpen(false)} />}
       </DialogContent>
     </Dialog>
   );

@@ -12,13 +12,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { PANEL_MOVIL } from '@/libs/estilos';
+import { PANEL_MOVIL } from '@/lib/estilos';
 
 export default function EditarCuenta({ cuenta }: { cuenta: Cuenta }) {
-  const [abierto, setAbierto] = useState(false);
+  const [open, setOpen] = useState(false);
 
   return (
-    <Dialog open={abierto} onOpenChange={setAbierto}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         render={
           <Button
@@ -26,7 +26,7 @@ export default function EditarCuenta({ cuenta }: { cuenta: Cuenta }) {
             className={'text-muted-foreground '}
             size="icon-sm"
           >
-            <Pencil></Pencil>
+            <Pencil />
           </Button>
         }
       />
@@ -36,8 +36,9 @@ export default function EditarCuenta({ cuenta }: { cuenta: Cuenta }) {
             Editar Cuenta: <span className="text-primary">{cuenta.nombre}</span>
           </DialogTitle>
         </DialogHeader>
-        {abierto && (
-          <CuentaForm cuenta={cuenta} onExito={() => setAbierto(false)} />
+        {/* Solo se monta abierto, asi el form arranca limpio cada vez */}
+        {open && (
+          <CuentaForm cuenta={cuenta} onSuccess={() => setOpen(false)} />
         )}
       </DialogContent>
     </Dialog>

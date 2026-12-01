@@ -1,80 +1,68 @@
 'use client';
 
-import { useActionState, useEffect } from 'react';
-import { crearCuenta, editarCuenta } from './actions';
+import { useActionState } from 'react';
+import { createAccount, updateAccount } from './actions';
 import type { Cuenta } from '@/components/props';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Button } from '@/components/ui/button';
-import { toast } from 'sonner';
+import { useActionToast } from '@/lib/clientHooks';
 import { Input } from '@/components/ui/input';
 
+// Form compartido: con cuenta edita, sin ella crea. onSuccess cierra el dialogo
 export default function CuentaForm({
   cuenta,
-  onExito,
+  onSuccess,
 }: {
   cuenta?: Cuenta;
-  onExito?: () => void;
+  onSuccess?: () => void;
 }) {
-  const accion = cuenta
-    ? editarCuenta.bind(null, cuenta.cuentaId)
-    : crearCuenta;
+  const action = cuenta
+    ? updateAccount.bind(null, cuenta.cuentaId)
+    : createAccount;
 
-  const [state, formAction, pending] = useActionState(accion, {
+  const [state, formAction, isPending] = useActionState(action, {
     ok: false,
     message: '',
   });
 
-  const textButton = cuenta
-    ? pending
-      ? 'Guardando...'
-      : 'Guardar'
-    : pending
-      ? 'Creando...'
-      : 'Crear';
+  // Par de textos segun editar o crear; luego se elige segun isPending
+  const labels = cuenta
+    ? { idle: 'Guardar', pending: 'Guardando...' }
+    : { idle: 'Crear', pending: 'Creando...' };
 
-  useEffect(() => {
-    if (!state.message) {
-      return;
-    }
+  const buttonText = isPending ? labels.pending : labels.idle;
 
-    if (state.ok) {
-      toast.success(state.message);
-      onExito?.();
-    } else {
-      toast.error(state.message);
-    }
-  }, [state, onExito]);
+  // Toast con el resultado de la action; si fue bien, llama a onSuccess
+  useActionToast(state, onSuccess);
 
   return (
-    <div>
-      <form action={formAction}>
-        <FieldGroup>
-          <Field>
-            <FieldLabel htmlFor="nombre">Nombre </FieldLabel>
-            <Input
-              name="nombre"
-              type="text"
-              id="nombre"
-              defaultValue={cuenta?.nombre ?? ''}
-              placeholder="BBVA"
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="saldoInicial">Saldo inicial</FieldLabel>
-            <Input
-              name="saldoInicial"
-              type="number"
-              step={0.01}
-              id="saldoInicial"
-              defaultValue={cuenta?.saldoInicial ?? 0}
-            />
-          </Field>
+    <form action={formAction}>
+      <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor="nombre">Nombre </FieldLabel>
+          <Input
+            name="nombre"
+            type="text"
+            id="nombre"
+            defaultValue={cuenta?.nombre ?? ''}
+            placeholder="BBVA"
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="saldoInicial">Saldo inicial</FieldLabel>
+          <Input
+            name="saldoInicial"
+            type="number"
+            step={0.01}
+            id="saldoInicial"
+            defaultValue={cuenta?.saldoInicial ?? 0}
+          />
+        </Field>
 
-          <Button type="submit" disabled={pending} className={'font-bold'}>
-            {textButton}
-          </Button>
-        </FieldGroup>
-      </form>
-    </div>
+        <Button type="submit" disabled={isPending} className={'font-bold'}>
+          {buttonText}
+        </Button>
+      </FieldGroup>
+    </form>
   );
 }

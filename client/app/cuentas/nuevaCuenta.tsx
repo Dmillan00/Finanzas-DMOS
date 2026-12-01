@@ -10,17 +10,18 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { PlusIcon } from 'lucide-react';
-import { PANEL_MOVIL } from '@/libs/estilos';
+import { PANEL_MOVIL } from '@/lib/estilos';
 
 export default function NuevaCuenta() {
-  const [abierto, setAbierto] = useState(false);
+  const [open, setOpen] = useState(false);
 
   return (
-    <Dialog open={abierto} onOpenChange={setAbierto}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         render={
           <Button variant={'default'}>
-            <PlusIcon></PlusIcon>Nuevo
+            <PlusIcon />
+            Nuevo
           </Button>
         }
       />
@@ -28,7 +29,8 @@ export default function NuevaCuenta() {
         <DialogHeader>
           <DialogTitle>Nueva Cuenta</DialogTitle>
         </DialogHeader>
-        {abierto && <CuentaForm onExito={() => setAbierto(false)} />}
+        {/* Solo se monta abierto, asi el form arranca limpio cada vez */}
+        {open && <CuentaForm onSuccess={() => setOpen(false)} />}
       </DialogContent>
     </Dialog>
   );

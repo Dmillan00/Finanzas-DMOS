@@ -8,7 +8,8 @@ import type {
 import { CircleCheck, Landmark, Repeat } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
-import { formatearMonto, formatearPeriodo } from '@/libs/formatos';
+import EmptyState from '@/components/emptyState';
+import { formatearMonto, formatearPeriodo } from '@/lib/formatos';
 import AccionesDeuda, { AnadirPago } from './accionesDeuda';
 
 export default function ListaDeudas({
@@ -25,11 +26,7 @@ export default function ListaDeudas({
   categorias: Categoria[];
 }) {
   if (deudas.length === 0) {
-    return (
-      <p className="mt-5 rounded-xl border border-dashed py-12 text-center text-muted-foreground">
-        Sin deudas
-      </p>
-    );
+    return <EmptyState className="mt-5">Sin deudas</EmptyState>;
   }
 
   // Saldada = pendiente a 0 (lo calcula el back, sin campo en BD)
@@ -77,6 +74,7 @@ export default function ListaDeudas({
         </div>
       </div>
 
+      {/* Dos listas: deudas abiertas y saldadas (la vacia no se pinta) */}
       {[
         { titulo: 'Abiertas', lista: abiertas },
         { titulo: 'Saldadas', lista: saldadas },
@@ -101,8 +99,7 @@ export default function ListaDeudas({
                 return (
                   <article
                     key={deuda.deudaId}
-                    className="rounded-xl border p-4 lg:p-5 flex flex-col gap-4"
-                    style={{ backgroundColor: 'var(--card)' }}
+                    className="rounded-xl border p-4 lg:p-5 flex flex-col gap-4 bg-card"
                   >
                     <div className="flex items-center gap-3">
                       <div
