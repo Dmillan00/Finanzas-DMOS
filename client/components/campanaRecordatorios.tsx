@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
-import { Bell } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { useReducedMotion } from 'motion/react';
 import type { PendingResponse, Reminder } from '@/components/props';
 import { Badge } from '@/components/ui/badge';
+import { BellIcon, type BellIconHandle } from '@/components/ui/bell';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -28,6 +29,14 @@ import PanelRecordatorios from '@/app/recordatorios/panelRecordatorios';
 
 const EMPTY_PENDING: PendingResponse = { recordatorios: [], pagos: [] };
 
+// Retraso antes de la sacudida, para que la página ya esté pintada
+const SHAKE_DELAY_MS = 500;
+
+// Fuera del componente: sobrevive a remontajes (PC <-> móvil al hidratar) y a
+// refrescos de datos, y se reinicia solo al recargar la página. Así la campana
+// se sacude una sola vez por carga, no al navegar entre páginas.
+let hasShaken = false;
+
 // Campana de la cabecera con el contador de pendientes. PC: desplegable bajo
 // la campana; móvil: panel que baja desde arriba. Los datos llegan del layout
 // (null si la API falló: la campana se muestra vacía y la app sigue).
@@ -50,6 +59,26 @@ export default function CampanaRecordatorios({
   const urgent = [...safePending.recordatorios, ...safePending.pagos].some(
     (item) => daysUntil(item.proximaFecha) <= 0,
   );
+
+  // Una sola sacudida al cargar si hay algo de hoy o atrasado (sin bucle y sin movimiento
+  // si el sistema pide reducirlo). El efecto solo corre al montar: los datos
+  // que lleguen después no la repiten.
+  const bellRef = useRef<BellIconHandle>(null);
+  const reducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (!urgent || reducedMotion || hasShaken) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      hasShaken = true;
+      bellRef.current?.startAnimation();
+    }, SHAKE_DELAY_MS);
+
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Los dialogos viven fuera del panel: se cierra el panel y se abre el dialogo
   const panel = (
@@ -83,7 +112,8 @@ export default function CampanaRecordatorios({
       }
       onClick={isMobile ? () => setOpen(true) : undefined}
     >
-      <Bell className={cn('size-5', urgent && 'campana-agitar')} />
+      {/* [&_svg]:size-5! gana a la regla size-4 del Button sobre los svg sin clase size */}
+      <BellIcon ref={bellRef} size={20} className="flex [&_svg]:size-5!" />
       {count > 0 && (
         <Badge
           className={cn(
