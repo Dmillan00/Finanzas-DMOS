@@ -29,7 +29,7 @@ export type Dashboard = {
   periodo: { desde: string; hasta: string }; // Llega como ISO
   totales: { ingresos: string; gastos: string; queda: string };
   ultimos: UltimoMovimiento[];
-  gastosPorCategoria: { periodo: GastoCategoria[]; anio: GastoCategoria[] };
+  gastosPorCategoria: { periodo: GastoCategoria[] };
 };
 
 export type UltimoMovimiento = {

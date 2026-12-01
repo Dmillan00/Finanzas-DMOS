@@ -3,7 +3,7 @@ import EsteMes from './_dashboard/esteMes';
 import UltimosMovimientos from './_dashboard/ultimosMovimientos';
 import CarruselCuentas from './_dashboard/carruselCuentas';
 import NuevoMovimiento from './_dashboard/nuevoMovimiento';
-import GraficoGastos from './_dashboard/graficoGastos';
+import CategoryCarousel from './_dashboard/categoryCarousel';
 import { connection } from 'next/server';
 
 export default async function Home() {
@@ -34,10 +34,11 @@ export default async function Home() {
           cuentas={cuentas}
         ></NuevoMovimiento>
         <section className="lg:col-span-2 flex flex-col gap-3 min-w-0">
-          <h2 className="text-sm text-muted-foreground">Gráfico</h2>
-          <div className="flex-1 min-h-75 bg-card border border-dashed rounded-xl flex items-center justify-center text-muted-foreground">
-            <GraficoGastos gastosPorCategoria={dashboard.gastosPorCategoria} />
-          </div>
+          <h2 className="text-sm text-muted-foreground">Gasto por categoría</h2>
+          <CategoryCarousel
+            categories={dashboard.gastosPorCategoria.periodo}
+            period={dashboard.periodo}
+          />
         </section>
         <UltimosMovimientos ultimos={dashboard.ultimos} />
       </div>

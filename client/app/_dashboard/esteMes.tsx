@@ -1,5 +1,5 @@
 import type { Dashboard } from '@/components/props';
-import { formatearPeriodo, formatearMonto } from '@/lib/formatos';
+import { formatearRangoPeriodo, formatearMonto } from '@/lib/formatos';
 import { cn } from '@/lib/utils';
 
 export default function EsteMes({
@@ -9,14 +9,10 @@ export default function EsteMes({
   periodo: Dashboard['periodo'];
   totales: Dashboard['totales'];
 }) {
-  const desde = formatearPeriodo(periodo.desde);
-
-  const hastaMs = new Date(periodo.hasta).getTime() - 24 * 60 * 60 * 1000;
-  const hastaFormateado = formatearPeriodo(new Date(hastaMs).toISOString());
   const ingresos = formatearMonto(totales.ingresos);
   const gastos = formatearMonto(totales.gastos);
 
-  const titulo = `${desde} – ${hastaFormateado}`;
+  const titulo = formatearRangoPeriodo(periodo);
   const queda = formatearMonto(totales.queda);
   const negativo = Number(totales.queda) < 0;
 

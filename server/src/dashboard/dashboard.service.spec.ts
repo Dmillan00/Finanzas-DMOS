@@ -80,18 +80,6 @@ describe('DashboardService', () => {
     });
   });
 
-  describe('buildYear', () => {
-    it.each([
-      ['el 31 de diciembre a las 23:59', Date.UTC(2026, 11, 31, 23, 59), 2026],
-      ['el 1 de enero a las 00:00', Date.UTC(2027, 0, 1), 2027],
-    ])('%s está en su año', (_caso, hoy, year) => {
-      expect(service.buildYear(new Date(hoy))).toEqual({
-        desde: new Date(Date.UTC(year, 0, 1)),
-        hasta: new Date(Date.UTC(year + 1, 0, 1)),
-      });
-    });
-  });
-
   describe('getDashboard', () => {
     beforeEach(() => {
       vi.useFakeTimers();
@@ -123,33 +111,19 @@ describe('DashboardService', () => {
   });
 
   describe('gastosPorCategoria', () => {
-    // Hoy = 3 nov 2026 → periodo desde el 27 oct (el año usa el resto de llamadas)
-    const desdePeriodo = new Date(Date.UTC(2026, 9, 27));
-
     const categorias = [
       { categoriaId: 1, nombre: 'Comida', limite: new Prisma.Decimal(100) },
       { categoriaId: 2, nombre: 'Ocio', limite: null },
       { categoriaId: 3, nombre: 'Ropa', limite: new Prisma.Decimal(50) },
     ];
 
-    // Sumas por categoría según el rango pedido en el where (periodo o año)
-    const mockGastos = (
-      periodo: Record<number, string>,
-      anio: Record<number, string> = {},
-    ) => {
-      prismaServiceMock.movimiento.groupBy.mockImplementation(
-        ({ where }: { where: { fecha: { gte: Date } } }) => {
-          const sumas =
-            where.fecha.gte.getTime() === desdePeriodo.getTime()
-              ? periodo
-              : anio;
-          return Promise.resolve(
-            Object.entries(sumas).map(([id, monto]) => ({
-              categoriaId: Number(id),
-              _sum: { monto: new Prisma.Decimal(monto) },
-            })),
-          );
-        },
+    // Sumas por categoría del periodo (id → monto)
+    const mockGastos = (periodo: Record<number, string>) => {
+      prismaServiceMock.movimiento.groupBy.mockResolvedValue(
+        Object.entries(periodo).map(([id, monto]) => ({
+          categoriaId: Number(id),
+          _sum: { monto: new Prisma.Decimal(monto) },
+        })),
       );
     };
 
@@ -228,23 +202,6 @@ describe('DashboardService', () => {
         categoriaId: 2,
         nombre: 'Ocio',
         importe: '30',
-        limite: null,
-        dentro: null,
-        restante: null,
-        exceso: null,
-        porcentaje: null,
-      });
-    });
-
-    it('en el año no usa el límite', async () => {
-      mockGastos({}, { 1: '500' });
-
-      const resultado = await service.getDashboard();
-
-      expect(buscar(resultado.gastosPorCategoria.anio, 'Comida')).toEqual({
-        categoriaId: 1,
-        nombre: 'Comida',
-        importe: '500',
         limite: null,
         dentro: null,
         restante: null,

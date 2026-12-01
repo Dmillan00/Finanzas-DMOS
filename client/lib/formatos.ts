@@ -51,3 +51,15 @@ export function textoDias(dias: number) {
   if (dias === -1) return 'ayer';
   return `hace ${-dias} días`;
 }
+
+// Rango del periodo de cobro para mostrar ("27 nov – 26 dic"). El back manda
+// 'hasta' excluido (es el dia de cobro siguiente), asi que se resta un dia.
+export function formatearRangoPeriodo(periodo: {
+  desde: string;
+  hasta: string;
+}) {
+  const hastaMs = new Date(periodo.hasta).getTime() - 24 * 60 * 60 * 1000;
+  const hasta = formatearPeriodo(new Date(hastaMs).toISOString());
+
+  return `${formatearPeriodo(periodo.desde)} – ${hasta}`;
+}
