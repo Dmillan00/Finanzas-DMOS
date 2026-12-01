@@ -1,28 +1,28 @@
-import type { Cuenta } from './props';
+import type { Account } from './props';
 import Image from 'next/image';
-import { formatearMonto } from '@/lib/formatos';
+import { formatAmount } from '@/lib/formatos';
 import { cn } from '@/lib/utils';
 
-const imgs: Record<string, string> = {
+const images: Record<string, string> = {
   BBVA: '/cards/bbva.jpg',
   'Trade Republic': '/cards/trade-republic.png',
 };
 
-export default function TarjetaCuenta({
-  cuenta,
+export default function AccountCard({
+  account,
   children,
 }: {
-  cuenta: Cuenta;
+  account: Account;
   children?: React.ReactNode;
 }) {
-  const imagen = imgs[cuenta.nombre];
-  const negativo = Number(cuenta.saldoActual) < 0;
+  const image = images[account.nombre];
+  const isNegative = Number(account.saldoActual) < 0;
   return (
     <div className="relative aspect-[1.586] border border-white/10 overflow-hidden rounded-xl">
-      {imagen ? (
+      {image ? (
         <Image
-          src={imagen}
-          alt={cuenta.nombre}
+          src={image}
+          alt={account.nombre}
           fill
           sizes="33vw"
           className="object-cover"
@@ -33,14 +33,14 @@ export default function TarjetaCuenta({
         </div>
       )}
       <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/70 p-3">
-        <p className="text-sm text-white/80">{cuenta.nombre}</p>
+        <p className="text-sm text-white/80">{account.nombre}</p>
         <p
           className={cn(
             'text-2xl font-semibold tabular-nums',
-            negativo ? 'text-red-400' : 'text-white',
+            isNegative ? 'text-red-400' : 'text-white',
           )}
         >
-          {formatearMonto(cuenta.saldoActual)}
+          {formatAmount(account.saldoActual)}
         </p>
       </div>
       {children}

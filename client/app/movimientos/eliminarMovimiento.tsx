@@ -1,5 +1,5 @@
 'use client';
-import type { Movimiento } from '@/components/props';
+import type { Movement } from '@/components/props';
 import { deleteMovement } from './actions';
 import { useTransition } from 'react';
 import { Button } from '@/components/ui/button';
@@ -20,7 +20,7 @@ export default function EliminarMovimiento({
   open,
   onOpenChange,
 }: {
-  movimiento: Movimiento;
+  movimiento: Movement;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {

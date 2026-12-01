@@ -1,5 +1,5 @@
 'use client';
-import { Cuenta } from '@/components/props';
+import { Account } from '@/components/props';
 import { useTransition, useState } from 'react';
 import { deleteAccount } from './actions';
 import { Button } from '@/components/ui/button';
@@ -17,7 +17,7 @@ import {
 
 import { toast } from 'sonner';
 
-export default function EliminarCuenta({ cuenta }: { cuenta: Cuenta }) {
+export default function EliminarCuenta({ cuenta }: { cuenta: Account }) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 

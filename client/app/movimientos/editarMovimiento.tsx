@@ -1,6 +1,6 @@
 'use client';
 
-import type { Cuenta, Categoria, Deuda, Movimiento } from '@/components/props';
+import type { Account, Category, Debt, Movement } from '@/components/props';
 import MovimientoForm from './movimientoForm';
 import {
   Dialog,
@@ -8,7 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { PANEL_MOVIL_ANCHO } from '@/lib/estilos';
+import { MOBILE_PANEL_WIDE } from '@/lib/estilos';
 
 export default function EditarMovimiento({
   cuentas,
@@ -18,16 +18,16 @@ export default function EditarMovimiento({
   open,
   onOpenChange,
 }: {
-  cuentas: Cuenta[];
-  categorias: Categoria[];
-  deudas?: Deuda[];
-  movimiento: Movimiento;
+  cuentas: Account[];
+  categorias: Category[];
+  deudas?: Debt[];
+  movimiento: Movement;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={PANEL_MOVIL_ANCHO}>
+      <DialogContent className={MOBILE_PANEL_WIDE}>
         <DialogHeader>
           <DialogTitle>
             Editar Movimiento:{' '}

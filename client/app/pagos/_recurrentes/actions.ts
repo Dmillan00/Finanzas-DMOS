@@ -1,7 +1,7 @@
 'use server';
 
-import { apiPeticiones } from '@/lib/helper';
-import type { EstadoForm } from '@/lib/helper';
+import { apiRequest } from '@/lib/helper';
+import type { FormState } from '@/lib/helper';
 
 // Server Actions de recurrentes: validan el form y llaman a la API
 // Pagar o pausar toca movimientos, saldos, dashboard y deudas
@@ -76,9 +76,9 @@ function parseRecurrent(
 }
 
 export async function createRecurrent(
-  prevState: EstadoForm,
+  prevState: FormState,
   formData: FormData,
-): Promise<EstadoForm> {
+): Promise<FormState> {
   const type = formData.get('tipo');
   if (typeof type !== 'string') {
     return { ok: false, message: 'Debes elegir un tipo' };
@@ -95,42 +95,42 @@ export async function createRecurrent(
     delete body.deudaId;
   }
 
-  return apiPeticiones({
+  return apiRequest({
     route: '/recurrentes',
     method: 'POST',
     body,
-    okMsj: 'Recurrente creado con exito',
-    errorMsj: 'Error al crear el recurrente',
+    okMessage: 'Recurrente creado con exito',
+    errorMessage: 'Error al crear el recurrente',
     revalidate: routes,
   });
 }
 
 export async function updateRecurrent(
   id: number,
-  prevState: EstadoForm,
+  prevState: FormState,
   formData: FormData,
-): Promise<EstadoForm> {
+): Promise<FormState> {
   const parsed = parseRecurrent(formData);
   if (!parsed.ok) {
     return parsed;
   }
 
-  return apiPeticiones({
+  return apiRequest({
     route: '/recurrentes/' + id,
     method: 'PATCH',
     body: parsed.body,
-    okMsj: 'Recurrente editado con exito',
-    errorMsj: 'Error al editar el recurrente',
+    okMessage: 'Recurrente editado con exito',
+    errorMessage: 'Error al editar el recurrente',
     revalidate: routes,
   });
 }
 
-export async function deleteRecurrent(id: number): Promise<EstadoForm> {
-  return apiPeticiones({
+export async function deleteRecurrent(id: number): Promise<FormState> {
+  return apiRequest({
     route: '/recurrentes/' + id,
     method: 'DELETE',
-    okMsj: 'Recurrente eliminado con exito',
-    errorMsj: 'Error al eliminar el recurrente',
+    okMessage: 'Recurrente eliminado con exito',
+    errorMessage: 'Error al eliminar el recurrente',
     revalidate: routes,
   });
 }
@@ -138,33 +138,33 @@ export async function deleteRecurrent(id: number): Promise<EstadoForm> {
 // Botón Pagar/Cobrar: el monto es editable (nómina variable)
 export async function registerRecurrentPayment(
   id: number,
-  prevState: EstadoForm,
+  prevState: FormState,
   formData: FormData,
-): Promise<EstadoForm> {
+): Promise<FormState> {
   const amount = Number(formData.get('monto'));
 
   if (Number.isNaN(amount) || amount <= 0) {
     return { ok: false, message: 'Error en el formato del monto' };
   }
 
-  return apiPeticiones({
+  return apiRequest({
     route: '/recurrentes/' + id + '/registrarPago',
     method: 'POST',
     body: { monto: amount },
-    okMsj: 'Pago registrado',
-    errorMsj: 'Error al registrar el pago',
+    okMessage: 'Pago registrado',
+    errorMessage: 'Error al registrar el pago',
     revalidate: routes,
   });
 }
 
 // Pausar y reactivar son un PATCH con activo (el back no tiene metodo propio)
-export async function pauseRecurrent(id: number): Promise<EstadoForm> {
-  return apiPeticiones({
+export async function pauseRecurrent(id: number): Promise<FormState> {
+  return apiRequest({
     route: '/recurrentes/' + id,
     method: 'PATCH',
     body: { activo: false },
-    okMsj: 'Recurrente pausado',
-    errorMsj: 'Error al pausar el recurrente',
+    okMessage: 'Recurrente pausado',
+    errorMessage: 'Error al pausar el recurrente',
     revalidate: routes,
   });
 }
@@ -172,21 +172,21 @@ export async function pauseRecurrent(id: number): Promise<EstadoForm> {
 // Reactivar pide la próxima fecha: la guardada puede haberse quedado atrás
 export async function reactivateRecurrent(
   id: number,
-  prevState: EstadoForm,
+  prevState: FormState,
   formData: FormData,
-): Promise<EstadoForm> {
+): Promise<FormState> {
   const nextDate = formData.get('proximaFecha');
 
   if (typeof nextDate !== 'string' || nextDate === '') {
     return { ok: false, message: 'Debes elegir la próxima fecha' };
   }
 
-  return apiPeticiones({
+  return apiRequest({
     route: '/recurrentes/' + id,
     method: 'PATCH',
     body: { activo: true, proximaFecha: nextDate },
-    okMsj: 'Recurrente reactivado',
-    errorMsj: 'Error al reactivar el recurrente',
+    okMessage: 'Recurrente reactivado',
+    errorMessage: 'Error al reactivar el recurrente',
     revalidate: routes,
   });
 }

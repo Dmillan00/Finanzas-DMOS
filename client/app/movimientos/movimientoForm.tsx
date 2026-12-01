@@ -3,11 +3,11 @@
 import { useActionState, useState } from 'react';
 import { createMovement, updateMovement } from './actions';
 import type {
-  Cuenta,
-  Categoria,
-  Deuda,
-  Movimiento,
-  Tipo,
+  Account,
+  Category,
+  Debt,
+  Movement,
+  MovementType,
 } from '@/components/props';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Button } from '@/components/ui/button';
@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useActionToast, useEsMovil } from '@/lib/clientHooks';
+import { useActionToast, useIsMobile } from '@/lib/clientHooks';
 import { Input } from '@/components/ui/input';
 import {
   Popover,
@@ -28,10 +28,10 @@ import {
 } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
-import { formatearFecha } from '@/lib/formatos';
+import { formatDate } from '@/lib/formatos';
 import { Calendar1Icon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import AvisoDeuda, { seExcede } from '@/components/avisoDeuda';
+import DebtNotice, { exceedsLimit } from '@/components/avisoDeuda';
 
 // Nombres de los 3 pasos del formulario en móvil
 const STEPS = ['Importe', 'Cuenta', 'Detalles'];
@@ -53,12 +53,12 @@ export default function MovimientoForm({
   deudas = [],
   deudaInicial,
 }: {
-  cuentas: Cuenta[];
-  categorias: Categoria[];
-  movimiento?: Movimiento;
-  tipoInicial?: Tipo;
+  cuentas: Account[];
+  categorias: Category[];
+  movimiento?: Movement;
+  tipoInicial?: MovementType;
   onSuccess?: () => void;
-  deudas?: Deuda[];
+  deudas?: Debt[];
   deudaInicial?: number;
 }) {
   const action = movimiento
@@ -76,7 +76,7 @@ export default function MovimientoForm({
   );
 
   // Tipo elegido: define las categorias, la cuenta destino y si hay deuda
-  const [type, setType] = useState<Tipo>(
+  const [type, setType] = useState<MovementType>(
     movimiento?.tipo ?? tipoInicial ?? 'GASTO',
   );
 
@@ -84,14 +84,14 @@ export default function MovimientoForm({
   // ocultan con CSS (no se desmontan) para que lleguen al FormData. En PC (lg)
   // se ve todo a la vez.
   const [step, setStep] = useState(1);
-  // Monto como texto (es el valor del input); AvisoDeuda lo puede ajustar
+  // Monto como texto (es el valor del input); DebtNotice lo puede ajustar
   const [amount, setAmount] = useState(movimiento?.monto ?? '');
   // Deuda elegida como texto (valor del select); 'ninguna' = sin deuda
   const defaultDebtId = movimiento?.deudaId ?? deudaInicial;
   const [selectedDebt, setSelectedDebt] = useState(
     defaultDebtId ? String(defaultDebtId) : 'ninguna',
   );
-  const isMobile = useEsMovil();
+  const isMobile = useIsMobile();
   // Clases de cada campo: visible en su paso, oculto en los demas (salvo en PC)
   const inStep = (stepNumber: number) =>
     step === stepNumber ? '' : 'hidden lg:flex';
@@ -140,7 +140,7 @@ export default function MovimientoForm({
         : 0)
     : null;
   // Si el monto supera lo que se puede pagar, se bloquea el boton de enviar
-  const exceeded = seExcede(amount, maxAmount);
+  const exceeded = exceedsLimit(amount, maxAmount);
 
   // Par de textos segun editar o crear; luego se elige segun isPending
   const labels = movimiento
@@ -336,7 +336,7 @@ export default function MovimientoForm({
                   variant={'outline'}
                 >
                   <Calendar1Icon />
-                  {date ? formatearFecha(date.toISOString()) : 'Elige fecha'}
+                  {date ? formatDate(date.toISOString()) : 'Elige fecha'}
                 </Button>
               }
             />
@@ -377,10 +377,10 @@ export default function MovimientoForm({
                 </SelectGroup>
               </SelectContent>
             </Select>
-            <AvisoDeuda
-              monto={amount}
-              pendiente={maxAmount}
-              onAjustar={setAmount}
+            <DebtNotice
+              amount={amount}
+              pending={maxAmount}
+              onAdjust={setAmount}
             />
           </Field>
         )}

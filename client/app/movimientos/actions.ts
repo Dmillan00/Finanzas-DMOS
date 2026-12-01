@@ -1,7 +1,7 @@
 'use server';
 
-import { apiPeticiones } from '@/lib/helper';
-import type { EstadoForm } from '@/lib/helper';
+import { apiRequest } from '@/lib/helper';
+import type { FormState } from '@/lib/helper';
 
 // Server Actions de movimientos: validan el form y llaman a la API
 // /pagos: el pendiente de una deuda depende de sus movimientos
@@ -27,9 +27,9 @@ type MovementBody = {
 };
 
 export async function createMovement(
-  prevState: EstadoForm,
+  prevState: FormState,
   formData: FormData,
-): Promise<EstadoForm> {
+): Promise<FormState> {
   // Lee cada campo del form por su atributo name. formData.get() devuelve
   // string | File | null, así que todo llega como texto (o null si no viene)
   const name = formData.get('nombre');
@@ -109,21 +109,21 @@ export async function createMovement(
     body.deudaId = Number(debtIdInput);
   }
 
-  return apiPeticiones({
+  return apiRequest({
     route: '/movimientos',
     method: 'POST',
     body,
-    okMsj: 'Movimiento creado con exito',
-    errorMsj: 'Error al crear el movimiento',
+    okMessage: 'Movimiento creado con exito',
+    errorMessage: 'Error al crear el movimiento',
     revalidate: routes,
   });
 }
 
 export async function updateMovement(
   id: number,
-  prevState: EstadoForm,
+  prevState: FormState,
   formData: FormData,
-): Promise<EstadoForm> {
+): Promise<FormState> {
   const name = formData.get('nombre');
   const amount = Number(formData.get('monto'));
   const baseAccountId = Number(formData.get('cuentaBaseId'));
@@ -196,22 +196,22 @@ export async function updateMovement(
     body.deudaId = debtIdInput === 'ninguna' ? null : Number(debtIdInput);
   }
 
-  return apiPeticiones({
+  return apiRequest({
     route: '/movimientos/' + id,
     method: 'PATCH',
     body,
-    okMsj: 'Movimiento editado con exito',
-    errorMsj: 'Error al editar el movimiento',
+    okMessage: 'Movimiento editado con exito',
+    errorMessage: 'Error al editar el movimiento',
     revalidate: routes,
   });
 }
 
-export async function deleteMovement(id: number): Promise<EstadoForm> {
-  return apiPeticiones({
+export async function deleteMovement(id: number): Promise<FormState> {
+  return apiRequest({
     route: '/movimientos/' + id,
     method: 'DELETE',
-    okMsj: 'Movimiento eliminado con exito',
-    errorMsj: 'Error al eliminar el movimiento',
+    okMessage: 'Movimiento eliminado con exito',
+    errorMessage: 'Error al eliminar el movimiento',
     revalidate: routes,
   });
 }

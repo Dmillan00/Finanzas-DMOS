@@ -2,7 +2,7 @@
 
 import { useActionState } from 'react';
 import { createAccount, updateAccount } from './actions';
-import type { Cuenta } from '@/components/props';
+import type { Account } from '@/components/props';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Button } from '@/components/ui/button';
 import { useActionToast } from '@/lib/clientHooks';
@@ -13,7 +13,7 @@ export default function CuentaForm({
   cuenta,
   onSuccess,
 }: {
-  cuenta?: Cuenta;
+  cuenta?: Account;
   onSuccess?: () => void;
 }) {
   const action = cuenta

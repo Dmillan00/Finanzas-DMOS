@@ -1,6 +1,6 @@
 'use client';
 
-import type { Cuenta, Categoria, Deuda } from '@/components/props';
+import type { Account, Category, Debt } from '@/components/props';
 import { useState } from 'react';
 import MovimientoForm from './movimientoForm';
 import { Button } from '@/components/ui/button';
@@ -12,16 +12,16 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { PlusIcon } from 'lucide-react';
-import { PANEL_MOVIL_ANCHO } from '@/lib/estilos';
+import { MOBILE_PANEL_WIDE } from '@/lib/estilos';
 
 export default function NuevoMovimiento({
   cuentas,
   categorias,
   deudas,
 }: {
-  cuentas: Cuenta[];
-  categorias: Categoria[];
-  deudas?: Deuda[];
+  cuentas: Account[];
+  categorias: Category[];
+  deudas?: Debt[];
 }) {
   const [open, setOpen] = useState(false);
 
@@ -35,7 +35,7 @@ export default function NuevoMovimiento({
           </Button>
         }
       />
-      <DialogContent className={PANEL_MOVIL_ANCHO}>
+      <DialogContent className={MOBILE_PANEL_WIDE}>
         <DialogHeader>
           <DialogTitle>Nuevo Movimiento</DialogTitle>
         </DialogHeader>

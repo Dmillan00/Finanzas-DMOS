@@ -37,7 +37,7 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
     >
       <body className="min-h-full flex flex-col pb-24 lg:pb-0">
         <Toaster />
-        <Navbar bd={bd} />
+        <Navbar db={bd} />
         {children}
       </body>
     </html>

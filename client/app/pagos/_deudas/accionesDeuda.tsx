@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import type { Categoria, Cuenta, Deuda } from '@/components/props';
+import type { Category, Account, Debt } from '@/components/props';
 import { MoreVertical, Pencil, Trash } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
-import { PANEL_MOVIL, PANEL_MOVIL_ANCHO } from '@/lib/estilos';
+import { MOBILE_PANEL, MOBILE_PANEL_WIDE } from '@/lib/estilos';
 import { deleteDebt } from './actions';
 import DeudaForm from './deudaForm';
 import MovimientoForm from '../../movimientos/movimientoForm';
@@ -35,10 +35,10 @@ export function AnadirPago({
   categorias,
   className,
 }: {
-  deuda: Deuda;
-  deudas: Deuda[];
-  cuentas: Cuenta[];
-  categorias: Categoria[];
+  deuda: Debt;
+  deudas: Debt[];
+  cuentas: Account[];
+  categorias: Category[];
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -54,7 +54,7 @@ export function AnadirPago({
         Añadir pago
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className={PANEL_MOVIL_ANCHO}>
+        <DialogContent className={MOBILE_PANEL_WIDE}>
           <DialogHeader>
             <DialogTitle>
               Pago de: <span className="text-primary">{deuda.nombre}</span>
@@ -85,11 +85,11 @@ export default function AccionesDeuda({
   cuentas,
   categorias,
 }: {
-  deuda: Deuda;
+  deuda: Debt;
   saldada: boolean;
-  deudas: Deuda[];
-  cuentas: Cuenta[];
-  categorias: Categoria[];
+  deudas: Debt[];
+  cuentas: Account[];
+  categorias: Category[];
 }) {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -175,7 +175,7 @@ export default function AccionesDeuda({
       </div>
 
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent className={PANEL_MOVIL}>
+        <DialogContent className={MOBILE_PANEL}>
           <DialogHeader>
             <DialogTitle>
               Editar Deuda: <span className="text-primary">{deuda.nombre}</span>

@@ -1,6 +1,6 @@
 'use client';
 
-import type { Categoria, Cuenta, Tipo } from '@/components/props';
+import type { Category, Account, MovementType } from '@/components/props';
 import { useState } from 'react';
 import MovimientoForm from '../movimientos/movimientoForm';
 import {
@@ -10,10 +10,10 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
-import { ESTILO_TIPO, PANEL_MOVIL_ANCHO } from '@/lib/estilos';
+import { TYPE_STYLES, MOBILE_PANEL_WIDE } from '@/lib/estilos';
 
-// Un boton redondo por tipo; el icono sale de ESTILO_TIPO
-const BUTTONS: { type: Tipo; label: string; classes: string }[] = [
+// Un boton redondo por tipo; el icono sale de TYPE_STYLES
+const BUTTONS: { type: MovementType; label: string; classes: string }[] = [
   { type: 'INGRESO', label: 'Ingreso', classes: 'bg-green-400' },
   { type: 'GASTO', label: 'Gasto', classes: 'bg-red-400' },
   { type: 'TRANSFERENCIA', label: 'Transferir', classes: 'bg-primary' },
@@ -25,11 +25,11 @@ export default function NuevoMovimiento({
   cuentas,
   categorias,
 }: {
-  cuentas: Cuenta[];
-  categorias: Categoria[];
+  cuentas: Account[];
+  categorias: Category[];
 }) {
   // Tipo del boton tocado; null = dialogo cerrado
-  const [type, setType] = useState<Tipo | null>(null);
+  const [type, setType] = useState<MovementType | null>(null);
 
   return (
     <section className="flex flex-col gap-3 border-t pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5 min-w-0">
@@ -39,7 +39,7 @@ export default function NuevoMovimiento({
 
       <div className="flex-1 flex items-center justify-around">
         {BUTTONS.map((button) => {
-          const Icon = ESTILO_TIPO[button.type].icono;
+          const Icon = TYPE_STYLES[button.type].icon;
           return (
             <button
               key={button.type}
@@ -69,7 +69,7 @@ export default function NuevoMovimiento({
           }
         }}
       >
-        <DialogContent className={PANEL_MOVIL_ANCHO}>
+        <DialogContent className={MOBILE_PANEL_WIDE}>
           <DialogHeader>
             <DialogTitle>Nuevo Movimiento</DialogTitle>
           </DialogHeader>

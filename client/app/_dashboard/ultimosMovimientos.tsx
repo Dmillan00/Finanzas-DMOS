@@ -1,6 +1,6 @@
 import type { Dashboard } from '@/components/props';
-import { formatearMonto } from '@/lib/formatos';
-import { ESTILO_TIPO } from '@/lib/estilos';
+import { formatAmount } from '@/lib/formatos';
+import { TYPE_STYLES } from '@/lib/estilos';
 import { cn } from '@/lib/utils';
 import EmptyState from '@/components/emptyState';
 
@@ -22,8 +22,8 @@ export default function UltimosMovimientos({
       ) : (
         <ul className="flex flex-1 flex-col bg-card border rounded-xl divide-y">
           {ultimos.map((movement) => {
-            const style = ESTILO_TIPO[movement.tipo];
-            const Icon = style.icono;
+            const style = TYPE_STYLES[movement.tipo];
+            const Icon = style.icon;
             return (
               <li
                 key={movement.movimientoId}
@@ -32,7 +32,7 @@ export default function UltimosMovimientos({
                 <div
                   className={cn(
                     'size-10 rounded-lg flex items-center justify-center',
-                    style.clases,
+                    style.classes,
                   )}
                 >
                   <Icon />
@@ -46,11 +46,11 @@ export default function UltimosMovimientos({
                 <p
                   className={cn(
                     'font-medium tabular-nums shrink-0',
-                    style.colorMonto,
+                    style.amountColor,
                   )}
                 >
-                  {style.signo}
-                  {formatearMonto(movement.monto)}
+                  {style.sign}
+                  {formatAmount(movement.monto)}
                 </p>
               </li>
             );

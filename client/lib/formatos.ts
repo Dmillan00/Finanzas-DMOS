@@ -1,65 +1,64 @@
-const monto = new Intl.NumberFormat('es-ES', {
+const amountFormatter = new Intl.NumberFormat('es-ES', {
   style: 'currency',
   currency: 'EUR',
 });
-const fecha = new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid' });
-const periodo = new Intl.DateTimeFormat('es-ES', {
+const dateFormatter = new Intl.DateTimeFormat('es-ES', {
+  timeZone: 'Europe/Madrid',
+});
+const periodFormatter = new Intl.DateTimeFormat('es-ES', {
   day: 'numeric',
   month: 'short',
   timeZone: 'UTC',
 });
 
-const dia = new Intl.DateTimeFormat('es-ES', {
+const dayFormatter = new Intl.DateTimeFormat('es-ES', {
   weekday: 'long',
   day: 'numeric',
   month: 'short',
   timeZone: 'Europe/Madrid',
 });
 
-export function formatearMonto(valor: string) {
-  return monto.format(Number(valor));
+export function formatAmount(value: string) {
+  return amountFormatter.format(Number(value));
 }
 
-export function formatearFecha(iso: string) {
-  return fecha.format(new Date(iso));
+export function formatDate(iso: string) {
+  return dateFormatter.format(new Date(iso));
 }
 
-export function formatearPeriodo(iso: string) {
-  return periodo.format(new Date(iso));
+export function formatPeriod(iso: string) {
+  return periodFormatter.format(new Date(iso));
 }
 
-export function formatearDia(iso: string) {
-  return dia.format(new Date(iso));
+export function formatDay(iso: string) {
+  return dayFormatter.format(new Date(iso));
 }
 
 // Días desde hoy (en Madrid) hasta una fecha guardada a medianoche UTC
 // (como proximaFecha de un recurrente): se compara día contra día.
-export function diasHasta(iso: string) {
-  const hoy = new Intl.DateTimeFormat('en-CA', {
+export function daysUntil(iso: string) {
+  const today = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Europe/Madrid',
   }).format(new Date()); // 'YYYY-MM-DD'
-  const [y, m, d] = hoy.split('-').map(Number);
-  const hoyUTC = Date.UTC(y, m - 1, d);
-  return Math.round((new Date(iso).getTime() - hoyUTC) / 86_400_000);
+  const [y, m, d] = today.split('-').map(Number);
+  const todayUTC = Date.UTC(y, m - 1, d);
+  return Math.round((new Date(iso).getTime() - todayUTC) / 86_400_000);
 }
 
 // Texto para mostrar los días que faltan: "hoy", "mañana", "en 3 días"...
-export function textoDias(dias: number) {
-  if (dias === 0) return 'hoy';
-  if (dias === 1) return 'mañana';
-  if (dias > 1) return `en ${dias} días`;
-  if (dias === -1) return 'ayer';
-  return `hace ${-dias} días`;
+export function daysText(days: number) {
+  if (days === 0) return 'hoy';
+  if (days === 1) return 'mañana';
+  if (days > 1) return `en ${days} días`;
+  if (days === -1) return 'ayer';
+  return `hace ${-days} días`;
 }
 
 // Rango del periodo de cobro para mostrar ("27 nov – 26 dic"). El back manda
 // 'hasta' excluido (es el dia de cobro siguiente), asi que se resta un dia.
-export function formatearRangoPeriodo(periodo: {
-  desde: string;
-  hasta: string;
-}) {
-  const hastaMs = new Date(periodo.hasta).getTime() - 24 * 60 * 60 * 1000;
-  const hasta = formatearPeriodo(new Date(hastaMs).toISOString());
+export function formatPeriodRange(period: { desde: string; hasta: string }) {
+  const untilMs = new Date(period.hasta).getTime() - 24 * 60 * 60 * 1000;
+  const until = formatPeriod(new Date(untilMs).toISOString());
 
-  return `${formatearPeriodo(periodo.desde)} – ${hasta}`;
+  return `${formatPeriod(period.desde)} – ${until}`;
 }

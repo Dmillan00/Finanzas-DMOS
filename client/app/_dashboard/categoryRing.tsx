@@ -1,9 +1,9 @@
 'use client';
 
-import type { GastoCategoria } from '@/components/props';
+import type { CategoryExpense } from '@/components/props';
 import type { ChartConfig } from '@/components/ui/chart';
 import { ChartContainer } from '@/components/ui/chart';
-import { formatearMonto } from '@/lib/formatos';
+import { formatAmount } from '@/lib/formatos';
 import {
   Label,
   PolarAngleAxis,
@@ -21,7 +21,7 @@ const config: ChartConfig = { value: { label: 'Gastado' } };
 export default function CategoryRing({
   category,
 }: {
-  category: GastoCategoria;
+  category: CategoryExpense;
 }) {
   // Sin limite el back manda estos campos a null: no hay anillo que pintar
   if (
@@ -107,16 +107,15 @@ export default function CategoryRing({
         {/* Montos separados del nombre */}
         <div className="mt-1 sm:mt-2">
           <p className="text-xs text-muted-foreground tabular-nums truncate sm:text-sm">
-            {formatearMonto(category.importe)} /{' '}
-            {formatearMonto(category.limite)}
+            {formatAmount(category.importe)} / {formatAmount(category.limite)}
           </p>
           {isOver ? (
             <p className="text-xs text-destructive tabular-nums truncate sm:text-sm">
-              +{formatearMonto(category.exceso)} de exceso
+              +{formatAmount(category.exceso)} de exceso
             </p>
           ) : (
             <p className="text-xs text-primary tabular-nums truncate sm:text-sm">
-              Quedan {formatearMonto(category.restante)}
+              Quedan {formatAmount(category.restante)}
             </p>
           )}
         </div>

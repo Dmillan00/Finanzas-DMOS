@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { GastoCategoria } from '@/components/props';
+import type { CategoryExpense } from '@/components/props';
 import EmptyState from '@/components/emptyState';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -15,7 +15,7 @@ const PER_PAGE = 4;
 export default function CategoryCarousel({
   categories,
 }: {
-  categories: GastoCategoria[];
+  categories: CategoryExpense[];
 }) {
   const [page, setPage] = useState(0);
 

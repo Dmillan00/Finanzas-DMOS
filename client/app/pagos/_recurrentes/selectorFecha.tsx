@@ -11,7 +11,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import { formatearPeriodo } from '@/lib/formatos';
+import { formatPeriod } from '@/lib/formatos';
 
 // proximaFecha llega como medianoche UTC: se pasa a un Date local del
 // mismo día para que el calendario marque el día correcto
@@ -53,7 +53,7 @@ export default function SelectorFecha({
               variant={'outline'}
             >
               <Calendar1Icon />
-              {date ? formatearPeriodo(value + 'T00:00:00Z') : 'Elige fecha'}
+              {date ? formatPeriod(value + 'T00:00:00Z') : 'Elige fecha'}
             </Button>
           }
         />

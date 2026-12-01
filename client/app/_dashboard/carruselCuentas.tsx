@@ -1,14 +1,14 @@
 'use client';
 
-import type { Cuenta } from '@/components/props';
+import type { Account } from '@/components/props';
 import { useState } from 'react';
-import TarjetaCuenta from '@/components/tarjetaCuenta';
+import AccountCard from '@/components/tarjetaCuenta';
 import EmptyState from '@/components/emptyState';
 import { cn } from '@/lib/utils';
 
 // Carrusel circular de cuentas: una tarjeta a la vez, con puntos de pagina y
 // dos mitades tactiles (izquierda = anterior, derecha = siguiente)
-export default function CarruselCuentas({ cuentas }: { cuentas: Cuenta[] }) {
+export default function CarruselCuentas({ cuentas }: { cuentas: Account[] }) {
   const [index, setIndex] = useState(0);
   const count = cuentas.length;
   const account = cuentas[index];
@@ -37,7 +37,7 @@ export default function CarruselCuentas({ cuentas }: { cuentas: Cuenta[] }) {
       <h2 className="text-xs uppercase tracking-wider text-muted-foreground">
         Cuentas
       </h2>
-      <TarjetaCuenta cuenta={account}>
+      <AccountCard account={account}>
         {/* Con una sola cuenta no hay nada que pasar: sin puntos ni zonas */}
         {count > 1 && (
           <>
@@ -76,7 +76,7 @@ export default function CarruselCuentas({ cuentas }: { cuentas: Cuenta[] }) {
             </button>
           </>
         )}
-      </TarjetaCuenta>
+      </AccountCard>
     </section>
   );
 }

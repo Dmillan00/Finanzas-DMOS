@@ -1,59 +1,61 @@
 import type {
-  Categoria,
-  Cuenta,
-  Deuda,
-  Recurrente,
-  ResumenRecurrentes,
+  Category,
+  Account,
+  Debt,
+  Recurrent,
+  RecurrentSummary,
 } from '@/components/props';
 import { Repeat } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
-  diasHasta,
-  formatearMonto,
-  formatearPeriodo,
-  textoDias,
+  daysUntil,
+  formatAmount,
+  formatPeriod,
+  daysText,
 } from '@/lib/formatos';
-import { ESTILO_TIPO } from '@/lib/estilos';
+import { TYPE_STYLES } from '@/lib/estilos';
 import { Badge } from '@/components/ui/badge';
 import EmptyState from '@/components/emptyState';
-import TextoDesplegable from '@/components/textoDesplegable';
+import ExpandableText from '@/components/textoDesplegable';
 import AccionesRecurrente from './accionesRecurrente';
 
-export default function ListaRecurrentes({
+export default function RecurrentList({
   resumen,
   recurrentes,
   cuentas,
   categorias,
   deudas,
 }: {
-  resumen: ResumenRecurrentes;
-  recurrentes: Recurrente[];
-  cuentas: Cuenta[];
-  categorias: Categoria[];
-  deudas: Deuda[];
+  resumen: RecurrentSummary;
+  recurrentes: Recurrent[];
+  cuentas: Account[];
+  categorias: Category[];
+  deudas: Debt[];
 }) {
-  const nombreCuenta = new Map(cuentas.map((c) => [c.cuentaId, c.nombre]));
-  const nombreDeuda = new Map(deudas.map((d) => [d.deudaId, d.nombre]));
+  const accountNames = new Map(
+    cuentas.map((account) => [account.cuentaId, account.nombre]),
+  );
+  const debtNames = new Map(deudas.map((debt) => [debt.deudaId, debt.nombre]));
 
   // Listas en que se divide la pestaña: suscripciones, pagos fijos y pausados
-  const activos = recurrentes.filter((r) => r.activo);
-  const secciones = [
+  const active = recurrentes.filter((recurrent) => recurrent.activo);
+  const sections = [
     {
-      titulo: 'Suscripciones',
-      lista: activos.filter((r) => r.esSuscripcion),
+      title: 'Suscripciones',
+      list: active.filter((recurrent) => recurrent.esSuscripcion),
     },
     {
-      titulo: 'Pagos fijos',
-      lista: activos.filter((r) => !r.esSuscripcion),
+      title: 'Pagos fijos',
+      list: active.filter((recurrent) => !recurrent.esSuscripcion),
     },
     {
-      titulo: 'Pausados',
-      lista: recurrentes.filter((r) => !r.activo),
+      title: 'Pausados',
+      list: recurrentes.filter((recurrent) => !recurrent.activo),
     },
   ];
 
   // El back ya los devuelve ordenados por proximaFecha asc
-  const proximo = activos[0];
+  const nextPayment = active[0];
 
   if (recurrentes.length === 0) {
     return <EmptyState className="mt-5">Sin recurrentes</EmptyState>;
@@ -67,7 +69,7 @@ export default function ListaRecurrentes({
             Suscripciones al mes
           </span>
           <span className="text-2xl lg:text-3xl font-semibold tabular-nums">
-            {formatearMonto(resumen.suscripcionesMes)}
+            {formatAmount(resumen.suscripcionesMes)}
           </span>
           <span className="text-xs text-muted-foreground">
             Anuales prorrateadas ÷ 12
@@ -77,14 +79,14 @@ export default function ListaRecurrentes({
           <span className="text-xs uppercase tracking-wider text-muted-foreground">
             Próximo pago
           </span>
-          {proximo ? (
+          {nextPayment ? (
             <>
               <span className="text-lg font-semibold truncate">
-                {proximo.nombre}
+                {nextPayment.nombre}
               </span>
               <span className="text-sm text-muted-foreground">
-                {formatearPeriodo(proximo.proximaFecha)} ·{' '}
-                {textoDias(diasHasta(proximo.proximaFecha))}
+                {formatPeriod(nextPayment.proximaFecha)} ·{' '}
+                {daysText(daysUntil(nextPayment.proximaFecha))}
               </span>
             </>
           ) : (
@@ -95,46 +97,46 @@ export default function ListaRecurrentes({
         </div>
       </div>
 
-      {secciones.map((seccion) =>
-        seccion.lista.length === 0 ? null : (
-          <section key={seccion.titulo}>
+      {sections.map((section) =>
+        section.list.length === 0 ? null : (
+          <section key={section.title}>
             <p className="text-sm text-muted-foreground mb-2">
-              {seccion.titulo} · {seccion.lista.length}
+              {section.title} · {section.list.length}
             </p>
             <ul
               className={cn(
                 'rounded-xl border divide-y overflow-hidden',
-                seccion.titulo === 'Pausados' && 'border-dashed opacity-70',
+                section.title === 'Pausados' && 'border-dashed opacity-70',
               )}
             >
-              {seccion.lista.map((recurrente) => {
-                const estilo = ESTILO_TIPO[recurrente.tipo];
-                const fecha = formatearPeriodo(recurrente.proximaFecha);
-                const cuando = recurrente.activo
-                  ? textoDias(diasHasta(recurrente.proximaFecha))
+              {section.list.map((recurrent) => {
+                const style = TYPE_STYLES[recurrent.tipo];
+                const date = formatPeriod(recurrent.proximaFecha);
+                const when = recurrent.activo
+                  ? daysText(daysUntil(recurrent.proximaFecha))
                   : 'Pausado';
-                const deuda =
-                  recurrente.deudaId !== null
-                    ? nombreDeuda.get(recurrente.deudaId)
+                const debtName =
+                  recurrent.deudaId !== null
+                    ? debtNames.get(recurrent.deudaId)
                     : undefined;
-                const datos = [
-                  recurrente.categoria.nombre,
-                  nombreCuenta.get(recurrente.cuentaId),
-                  deuda ? 'Deuda: ' + deuda : undefined,
+                const details = [
+                  recurrent.categoria.nombre,
+                  accountNames.get(recurrent.cuentaId),
+                  debtName ? 'Deuda: ' + debtName : undefined,
                 ]
                   .filter(Boolean)
                   .join(' · ');
 
                 return (
                   <li
-                    key={recurrente.recurrenteId}
+                    key={recurrent.recurrenteId}
                     className="flex flex-wrap items-center gap-3 lg:flex-nowrap lg:gap-4 px-4 py-3 bg-card"
                   >
                     <div
                       className={cn(
                         'size-10 shrink-0 rounded-lg flex items-center justify-center',
-                        recurrente.activo
-                          ? estilo.clases
+                        recurrent.activo
+                          ? style.classes
                           : 'bg-muted text-muted-foreground',
                       )}
                     >
@@ -143,45 +145,43 @@ export default function ListaRecurrentes({
 
                     {/* Móvil: la fecha va en la línea secundaria */}
                     <div className="flex flex-1 min-w-0 lg:hidden">
-                      <TextoDesplegable
-                        principal={recurrente.nombre}
-                        secundario={fecha + ' · ' + cuando}
+                      <ExpandableText
+                        primary={recurrent.nombre}
+                        secondary={date + ' · ' + when}
                       />
                     </div>
                     <div className="hidden flex-1 min-w-0 lg:flex">
-                      <TextoDesplegable
-                        principal={recurrente.nombre}
-                        secundario={datos}
+                      <ExpandableText
+                        primary={recurrent.nombre}
+                        secondary={details}
                       />
                     </div>
 
                     <Badge variant="outline" className="hidden lg:inline-flex">
-                      {recurrente.periodicidad === 'ANUAL'
-                        ? 'Anual'
-                        : 'Mensual'}
+                      {recurrent.periodicidad === 'ANUAL' ? 'Anual' : 'Mensual'}
                     </Badge>
 
                     <div className="hidden lg:flex w-28 flex-col">
-                      <span className="font-medium">{fecha}</span>
+                      <span className="font-medium">{date}</span>
                       <span className="text-xs text-muted-foreground">
-                        {cuando}
+                        {when}
                       </span>
                     </div>
 
                     <p
                       className={cn(
                         'tabular-nums font-medium text-right lg:w-28',
-                        recurrente.activo
-                          ? estilo.colorMonto
+                        recurrent.activo
+                          ? style.amountColor
                           : 'text-muted-foreground',
                       )}
                     >
-                      {estilo.signo}
-                      {formatearMonto(recurrente.monto)}
+                      {style.sign}
+                      {formatAmount(recurrent.monto)}
                     </p>
 
                     <AccionesRecurrente
-                      recurrente={recurrente}
+                      recurrente={recurrent}
                       cuentas={cuentas}
                       categorias={categorias}
                       deudas={deudas}

@@ -2,7 +2,7 @@
 
 import { useActionState } from 'react';
 import { createDebt, updateDebt } from './actions';
-import type { Deuda } from '@/components/props';
+import type { Debt } from '@/components/props';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,7 +13,7 @@ export default function DeudaForm({
   deuda,
   onSuccess,
 }: {
-  deuda?: Deuda;
+  deuda?: Debt;
   onSuccess?: () => void;
 }) {
   const action = deuda ? updateDebt.bind(null, deuda.deudaId) : createDebt;

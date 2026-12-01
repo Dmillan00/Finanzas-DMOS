@@ -10,7 +10,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { PlusIcon } from 'lucide-react';
-import { PANEL_MOVIL } from '@/lib/estilos';
+import { MOBILE_PANEL } from '@/lib/estilos';
 
 export default function NuevaCategoria() {
   const [open, setOpen] = useState(false);
@@ -25,7 +25,7 @@ export default function NuevaCategoria() {
           </Button>
         }
       />
-      <DialogContent className={PANEL_MOVIL}>
+      <DialogContent className={MOBILE_PANEL}>
         <DialogHeader>
           <DialogTitle>Nueva Categoría</DialogTitle>
         </DialogHeader>

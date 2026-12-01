@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from 'react';
 import { createRecurrent, updateRecurrent } from './actions';
-import type { Categoria, Cuenta, Deuda, Recurrente } from '@/components/props';
+import type { Category, Account, Debt, Recurrent } from '@/components/props';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -15,7 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useActionToast, useEsMovil } from '@/lib/clientHooks';
+import { useActionToast, useIsMobile } from '@/lib/clientHooks';
 import SelectorFecha from './selectorFecha';
 import { cn } from '@/lib/utils';
 
@@ -40,10 +40,10 @@ export default function RecurrenteForm({
   recurrente,
   onSuccess,
 }: {
-  cuentas: Cuenta[];
-  categorias: Categoria[];
-  deudas: Deuda[];
-  recurrente?: Recurrente;
+  cuentas: Account[];
+  categorias: Category[];
+  deudas: Debt[];
+  recurrente?: Recurrent;
   onSuccess?: () => void;
 }) {
   const action = recurrente
@@ -60,7 +60,7 @@ export default function RecurrenteForm({
   // Móvil: los campos de otros pasos se ocultan con CSS (no se desmontan)
   // para que lleguen al FormData. En PC (lg) se ve todo a la vez.
   const [step, setStep] = useState(1);
-  const isMobile = useEsMovil();
+  const isMobile = useIsMobile();
   // Clases de cada campo: visible en su paso, oculto en los demas (salvo en PC)
   const inStep = (stepNumber: number) =>
     step === stepNumber ? '' : 'hidden lg:flex';

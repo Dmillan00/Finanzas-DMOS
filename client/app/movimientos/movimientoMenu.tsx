@@ -1,5 +1,5 @@
 'use client';
-import type { Cuenta, Categoria, Deuda, Movimiento } from '@/components/props';
+import type { Account, Category, Debt, Movement } from '@/components/props';
 import { useState } from 'react';
 import { MoreVertical, Pencil, Trash } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -20,10 +20,10 @@ export default function MovimientoMenu({
   deudas,
   movimiento,
 }: {
-  cuentas: Cuenta[];
-  categorias: Categoria[];
-  deudas?: Deuda[];
-  movimiento: Movimiento;
+  cuentas: Account[];
+  categorias: Category[];
+  deudas?: Debt[];
+  movimiento: Movement;
 }) {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);

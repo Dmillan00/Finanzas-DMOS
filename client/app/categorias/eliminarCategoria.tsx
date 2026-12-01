@@ -1,5 +1,5 @@
 'use client';
-import { Categoria } from '@/components/props';
+import { Category } from '@/components/props';
 import { useTransition, useState } from 'react';
 import { deleteCategory } from './actions';
 import { Button } from '@/components/ui/button';
@@ -20,7 +20,7 @@ import { toast } from 'sonner';
 export default function EliminarCategoria({
   categoria,
 }: {
-  categoria: Categoria;
+  categoria: Category;
 }) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();

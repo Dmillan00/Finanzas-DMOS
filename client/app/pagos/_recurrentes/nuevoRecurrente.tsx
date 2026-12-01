@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { Categoria, Cuenta, Deuda } from '@/components/props';
+import type { Category, Account, Debt } from '@/components/props';
 import RecurrenteForm from './recurrenteForm';
 import { Button } from '@/components/ui/button';
 import {
@@ -12,16 +12,16 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { PlusIcon } from 'lucide-react';
-import { PANEL_MOVIL_ANCHO } from '@/lib/estilos';
+import { MOBILE_PANEL_WIDE } from '@/lib/estilos';
 
 export default function NuevoRecurrente({
   cuentas,
   categorias,
   deudas,
 }: {
-  cuentas: Cuenta[];
-  categorias: Categoria[];
-  deudas: Deuda[];
+  cuentas: Account[];
+  categorias: Category[];
+  deudas: Debt[];
 }) {
   const [open, setOpen] = useState(false);
 
@@ -35,7 +35,7 @@ export default function NuevoRecurrente({
           </Button>
         }
       />
-      <DialogContent className={PANEL_MOVIL_ANCHO}>
+      <DialogContent className={MOBILE_PANEL_WIDE}>
         <DialogHeader>
           <DialogTitle>Nuevo Recurrente</DialogTitle>
         </DialogHeader>

@@ -1,6 +1,6 @@
 'use client';
 
-import type { Cuenta } from '@/components/props';
+import type { Account } from '@/components/props';
 import { useState } from 'react';
 import CuentaForm from './cuentaForm';
 import { Pencil } from 'lucide-react';
@@ -12,9 +12,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { PANEL_MOVIL } from '@/lib/estilos';
+import { MOBILE_PANEL } from '@/lib/estilos';
 
-export default function EditarCuenta({ cuenta }: { cuenta: Cuenta }) {
+export default function EditarCuenta({ cuenta }: { cuenta: Account }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -30,7 +30,7 @@ export default function EditarCuenta({ cuenta }: { cuenta: Cuenta }) {
           </Button>
         }
       />
-      <DialogContent className={PANEL_MOVIL}>
+      <DialogContent className={MOBILE_PANEL}>
         <DialogHeader>
           <DialogTitle>
             Editar Cuenta: <span className="text-primary">{cuenta.nombre}</span>

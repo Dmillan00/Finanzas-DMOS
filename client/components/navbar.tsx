@@ -17,63 +17,63 @@ import {
   Repeat,
   Tag,
 } from 'lucide-react';
-const enlaces: { href: string; label: string; icono: LucideIcon }[] = [
+const links: { href: string; label: string; icon: LucideIcon }[] = [
   {
     href: '/',
     label: 'Dashboard',
-    icono: LayoutDashboard,
+    icon: LayoutDashboard,
   },
 
   {
     href: '/cuentas',
     label: 'Cuentas',
-    icono: CreditCard,
+    icon: CreditCard,
   },
 
   {
     href: '/movimientos',
     label: 'Movimientos',
-    icono: ArrowLeftRight,
+    icon: ArrowLeftRight,
   },
 
   {
     href: '/categorias',
     label: 'Categorias',
-    icono: Tag,
+    icon: Tag,
   },
 
   {
     href: '/pagos',
     label: 'Pagos',
-    icono: Repeat,
+    icon: Repeat,
   },
 ];
 
-function estiloBd(bd: string | null) {
-  if (bd === null) {
-    return { texto: 'BD ?', variant: 'destructive' as const };
+function dbBadge(db: string | null) {
+  if (db === null) {
+    return { text: 'BD ?', variant: 'destructive' as const };
   }
-  if (bd === 'finanzas_main') {
+  if (db === 'finanzas_main') {
     return null;
   }
   return {
-    texto: 'dev',
+    text: 'dev',
     variant: 'outline' as const,
-    clases: 'border-amber-500/40 text-amber-400',
+    classes: 'border-amber-500/40 text-amber-400',
   };
 }
 
-export default function Navbar({ bd }: { bd: string | null }) {
+export default function Navbar({ db }: { db: string | null }) {
   const path = usePathname();
-  const indice = enlaces.findIndex((item) => item.href === path);
-  const estilo = estiloBd(bd);
+  const activeIndex = links.findIndex((item) => item.href === path);
+  const badge = dbBadge(db);
   return (
     <header className="flex items-center mx-auto w-full justify-between px-5 py-2 max-w-7xl">
       <div className="flex items-center gap-3">
         <h2 className="text-2xl">Finanzas DMOS</h2>
-        {estilo && (
-          <Badge variant={estilo.variant} className={estilo.clases}>
-            {estilo.texto}
+        {badge && (
+          <Badge variant={badge.variant} className={badge.classes}>
+            {badge.text}
           </Badge>
         )}
       </div>
@@ -84,12 +84,12 @@ export default function Navbar({ bd }: { bd: string | null }) {
             aria-hidden="true"
             className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/5)] lg:w-32 rounded-full bg-muted transition-[transform,opacity] duration-200 ease-(--ease-in-out) motion-reduce:transition-none"
             style={{
-              transform: `translateX(${Math.max(indice, 0) * 100}%)`,
-              opacity: indice === -1 ? 0 : 1,
+              transform: `translateX(${Math.max(activeIndex, 0) * 100}%)`,
+              opacity: activeIndex === -1 ? 0 : 1,
             }}
           />
-          {enlaces.map((item) => {
-            const Icono = item.icono;
+          {links.map((item) => {
+            const Icon = item.icon;
             return (
               <NavigationMenuItem
                 key={item.href}
@@ -100,7 +100,7 @@ export default function Navbar({ bd }: { bd: string | null }) {
                   render={<Link href={item.href} />}
                   active={path === item.href}
                 >
-                  <Icono className="size-4 lg:hidden" />
+                  <Icon className="size-4 lg:hidden" />
                   {/* Móvil: solo icono (la activa se marca con la píldora); el nombre lo lee el lector de pantalla */}
                   <span className="sr-only lg:not-sr-only">{item.label}</span>
                 </NavigationMenuLink>

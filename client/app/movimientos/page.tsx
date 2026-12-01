@@ -1,8 +1,8 @@
-import { formatearDia, formatearMonto } from '@/lib/formatos';
-import type { Cuenta, Categoria, Deuda, Movimiento } from '@/components/props';
-import { ESTILO_TIPO } from '@/lib/estilos';
+import { formatDay, formatAmount } from '@/lib/formatos';
+import type { Account, Category, Debt, Movement } from '@/components/props';
+import { TYPE_STYLES } from '@/lib/estilos';
 import MovimientoMenu from './movimientoMenu';
-import TextoDesplegable from '@/components/textoDesplegable';
+import ExpandableText from '@/components/textoDesplegable';
 import EmptyState from '@/components/emptyState';
 import { Button } from '@/components/ui/button';
 import { connection } from 'next/server';
@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 
-export default async function Movimientos({
+export default async function MovementsPage({
   searchParams,
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -44,7 +44,7 @@ export default async function Movimientos({
     month: String(month),
   });
 
-  const [resCuenta, resMovimientos, resCategorias, resDeudas] =
+  const [accountsRes, movementsRes, categoriesRes, debtsRes] =
     await Promise.all([
       fetch(process.env.API_URL + '/cuentas'),
       fetch(process.env.API_URL + '/movimientos?' + query),
@@ -53,25 +53,25 @@ export default async function Movimientos({
     ]);
 
   if (
-    !resCuenta.ok ||
-    !resMovimientos.ok ||
-    !resCategorias.ok ||
-    !resDeudas.ok
+    !accountsRes.ok ||
+    !movementsRes.ok ||
+    !categoriesRes.ok ||
+    !debtsRes.ok
   ) {
     throw new Error('Error al obtener las cuentas, movimientos o categorias');
   }
 
-  const deudas: Deuda[] = await resDeudas.json();
+  const debts: Debt[] = await debtsRes.json();
 
-  const cuentas: Cuenta[] = await resCuenta.json();
-  const categorias: Categoria[] = await resCategorias.json();
-  const movimientos: Movimiento[] = await resMovimientos.json();
+  const accounts: Account[] = await accountsRes.json();
+  const categories: Category[] = await categoriesRes.json();
+  const movements: Movement[] = await movementsRes.json();
 
-  const nombreCuenta = new Map(
-    cuentas.map((cuenta) => [cuenta.cuentaId, cuenta.nombre]),
+  const accountNames = new Map(
+    accounts.map((account) => [account.cuentaId, account.nombre]),
   );
 
-  const selectMeses = [
+  const monthOptions = [
     { label: 'Enero', value: '1' },
     { label: 'Febrero', value: '2' },
     { label: 'Marzo', value: '3' },
@@ -87,16 +87,16 @@ export default async function Movimientos({
   ];
 
   // Agrupa los movimientos por dia para pintar una lista por cada uno
-  const grupos = new Map<string, Movimiento[]>();
+  const groups = new Map<string, Movement[]>();
 
-  for (const mov of movimientos) {
-    const clave = formatearDia(mov.fecha);
+  for (const movement of movements) {
+    const key = formatDay(movement.fecha);
 
-    if (!grupos.has(clave)) {
-      grupos.set(clave, []);
+    if (!groups.has(key)) {
+      groups.set(key, []);
     }
 
-    grupos.get(clave)?.push(mov);
+    groups.get(key)?.push(movement);
   }
 
   return (
@@ -105,7 +105,7 @@ export default async function Movimientos({
         <div>
           <h1 className="text-3xl font-semibold text-primary">Movimientos</h1>
           <span className="text-muted-foreground">
-            {movimientos.length} movimientos en {selectMeses[month - 1].label}
+            {movements.length} movimientos en {monthOptions[month - 1].label}
           </span>
         </div>
         <div className="items-center gap-2 contents lg:flex">
@@ -114,7 +114,7 @@ export default async function Movimientos({
             className="flex items-center gap-2 order-last w-full lg:order-0 lg:w-auto"
           >
             <Select
-              items={selectMeses}
+              items={monthOptions}
               name="month"
               defaultValue={String(month)}
             >
@@ -123,9 +123,9 @@ export default async function Movimientos({
               </SelectTrigger>
               <SelectContent alignItemWithTrigger={false}>
                 <SelectGroup>
-                  {selectMeses.map((mes) => (
-                    <SelectItem key={mes.value} value={mes.value}>
-                      {mes.label}
+                  {monthOptions.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
                     </SelectItem>
                   ))}
                 </SelectGroup>
@@ -143,83 +143,83 @@ export default async function Movimientos({
             </Button>
           </form>
           <NuevoMovimiento
-            cuentas={cuentas}
-            categorias={categorias}
-            deudas={deudas}
+            cuentas={accounts}
+            categorias={categories}
+            deudas={debts}
           />
         </div>
       </div>
 
       {/* Sin movimientos en el mes elegido: aviso en lugar de las listas */}
-      {grupos.size === 0 ? (
+      {groups.size === 0 ? (
         <EmptyState className="mt-5">
-          Sin movimientos en {selectMeses[month - 1].label} de {year}
+          Sin movimientos en {monthOptions[month - 1].label} de {year}
         </EmptyState>
       ) : (
         <div className="flex flex-col stagger  gap-6 mt-5">
-          {[...grupos].map(([dia, lista]) => (
-            <section key={dia}>
+          {[...groups].map(([day, list]) => (
+            <section key={day}>
               <p className="text-sm text-muted-foreground mb-2 first-letter:uppercase">
-                {dia}
+                {day}
               </p>
               <ul className="rounded-xl border divide-y overflow-hidden">
-                {lista.map((movimiento) => {
-                  const partes =
-                    movimiento.tipo === 'TRANSFERENCIA'
+                {list.map((movement) => {
+                  const parts =
+                    movement.tipo === 'TRANSFERENCIA'
                       ? [
                           [
-                            nombreCuenta.get(movimiento.cuentaBaseId),
-                            movimiento.cuentaDestinoId !== null
-                              ? nombreCuenta.get(movimiento.cuentaDestinoId)
+                            accountNames.get(movement.cuentaBaseId),
+                            movement.cuentaDestinoId !== null
+                              ? accountNames.get(movement.cuentaDestinoId)
                               : undefined,
                           ]
                             .filter(Boolean)
                             .join(' → '),
-                          movimiento.nota,
+                          movement.nota,
                         ]
                       : [
-                          movimiento.categoria?.nombre,
-                          nombreCuenta.get(movimiento.cuentaBaseId),
-                          movimiento.nota,
+                          movement.categoria?.nombre,
+                          accountNames.get(movement.cuentaBaseId),
+                          movement.nota,
                         ];
 
-                  const datos = partes.filter(Boolean).join(' · ');
-                  const estilo = ESTILO_TIPO[movimiento.tipo];
-                  const Icono = estilo.icono;
+                  const details = parts.filter(Boolean).join(' · ');
+                  const style = TYPE_STYLES[movement.tipo];
+                  const Icon = style.icon;
 
                   return (
                     <li
                       className="flex items-center gap-4 px-4 py-3 bg-card"
-                      key={movimiento.movimientoId}
+                      key={movement.movimientoId}
                     >
                       <div
                         className={cn(
                           'size-10 rounded-lg flex items-center justify-center',
-                          estilo.clases,
+                          style.classes,
                         )}
                       >
-                        <Icono />
+                        <Icon />
                       </div>
-                      <TextoDesplegable
-                        principal={movimiento.nombre}
-                        secundario={datos}
+                      <ExpandableText
+                        primary={movement.nombre}
+                        secondary={details}
                       />
 
                       <p
                         className={cn(
                           'tabular-nums font-medium',
-                          estilo.colorMonto,
+                          style.amountColor,
                         )}
                       >
-                        {estilo.signo}
-                        {formatearMonto(movimiento.monto)}
+                        {style.sign}
+                        {formatAmount(movement.monto)}
                       </p>
 
                       <MovimientoMenu
-                        cuentas={cuentas}
-                        categorias={categorias}
-                        deudas={deudas}
-                        movimiento={movimiento}
+                        cuentas={accounts}
+                        categorias={categories}
+                        deudas={debts}
+                        movimiento={movement}
                       />
                     </li>
                   );

@@ -1,16 +1,16 @@
 'use server';
 
-import { apiPeticiones } from '@/lib/helper';
-import type { EstadoForm } from '@/lib/helper';
+import { apiRequest } from '@/lib/helper';
+import type { FormState } from '@/lib/helper';
 
 // Server Actions de deudas: validan el form y llaman a la API
 // Una deuda toca movimientos, saldos, dashboard y la propia pagina de pagos
 const routes = ['/pagos', '/movimientos', '/cuentas', '/'];
 
 export async function createDebt(
-  prevState: EstadoForm,
+  prevState: FormState,
   formData: FormData,
-): Promise<EstadoForm> {
+): Promise<FormState> {
   const name = formData.get('nombre');
   const totalAmount = Number(formData.get('montoTotal'));
   const note = formData.get('nota');
@@ -33,21 +33,21 @@ export async function createDebt(
     body.nota = note;
   }
 
-  return apiPeticiones({
+  return apiRequest({
     route: '/deudas',
     method: 'POST',
     body,
-    okMsj: 'Deuda creada con exito',
-    errorMsj: 'Error al crear la deuda',
+    okMessage: 'Deuda creada con exito',
+    errorMessage: 'Error al crear la deuda',
     revalidate: routes,
   });
 }
 
 export async function updateDebt(
   id: number,
-  prevState: EstadoForm,
+  prevState: FormState,
   formData: FormData,
-): Promise<EstadoForm> {
+): Promise<FormState> {
   const name = formData.get('nombre');
   const totalAmount = Number(formData.get('montoTotal'));
   const note = formData.get('nota');
@@ -60,7 +60,7 @@ export async function updateDebt(
     return { ok: false, message: 'Error en el formato del importe total' };
   }
 
-  return apiPeticiones({
+  return apiRequest({
     route: '/deudas/' + id,
     method: 'PATCH',
     // Nota vaciada = null, como en movimientos
@@ -69,18 +69,18 @@ export async function updateDebt(
       montoTotal: totalAmount,
       nota: typeof note === 'string' && note.length > 0 ? note : null,
     },
-    okMsj: 'Deuda editada con exito',
-    errorMsj: 'Error al editar la deuda',
+    okMessage: 'Deuda editada con exito',
+    errorMessage: 'Error al editar la deuda',
     revalidate: routes,
   });
 }
 
-export async function deleteDebt(id: number): Promise<EstadoForm> {
-  return apiPeticiones({
+export async function deleteDebt(id: number): Promise<FormState> {
+  return apiRequest({
     route: '/deudas/' + id,
     method: 'DELETE',
-    okMsj: 'Deuda eliminada con exito',
-    errorMsj: 'Error al eliminar la deuda',
+    okMessage: 'Deuda eliminada con exito',
+    errorMessage: 'Error al eliminar la deuda',
     revalidate: routes,
   });
 }

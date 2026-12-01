@@ -1,16 +1,16 @@
 'use server';
 
-import { apiPeticiones } from '@/lib/helper';
-import type { EstadoForm } from '@/lib/helper';
+import { apiRequest } from '@/lib/helper';
+import type { FormState } from '@/lib/helper';
 
 // Server Actions de cuentas: validan el form y llaman a la API
 // Paginas que se revalidan tras cada cambio
 const routes = ['/movimientos', '/cuentas', '/'];
 
 export async function createAccount(
-  prevState: EstadoForm,
+  prevState: FormState,
   formData: FormData,
-): Promise<EstadoForm> {
+): Promise<FormState> {
   const name = formData.get('nombre');
   const initialBalanceInput = formData.get('saldoInicial');
 
@@ -36,24 +36,24 @@ export async function createAccount(
   }
 
   // Las claves del body son las de la API, se quedan igual (en español)
-  return apiPeticiones({
+  return apiRequest({
     route: '/cuentas',
     method: 'POST',
     body: {
       nombre: name,
       saldoInicial: initialBalance,
     },
-    okMsj: 'Cuenta creada con exito',
-    errorMsj: 'Error al crear la cuenta',
+    okMessage: 'Cuenta creada con exito',
+    errorMessage: 'Error al crear la cuenta',
     revalidate: routes,
   });
 }
 
 export async function updateAccount(
   id: number,
-  prevState: EstadoForm,
+  prevState: FormState,
   formData: FormData,
-): Promise<EstadoForm> {
+): Promise<FormState> {
   const name = formData.get('nombre');
   const initialBalanceInput = formData.get('saldoInicial');
 
@@ -77,22 +77,22 @@ export async function updateAccount(
     return { ok: false, message: 'Saldo no valido' };
   }
 
-  return apiPeticiones({
+  return apiRequest({
     route: '/cuentas/' + id,
     method: 'PATCH',
     body: { nombre: name, saldoInicial: initialBalance },
-    okMsj: 'Cuenta editada con exito',
-    errorMsj: 'Error al editar la cuenta',
+    okMessage: 'Cuenta editada con exito',
+    errorMessage: 'Error al editar la cuenta',
     revalidate: routes,
   });
 }
 
-export async function deleteAccount(id: number): Promise<EstadoForm> {
-  return apiPeticiones({
+export async function deleteAccount(id: number): Promise<FormState> {
+  return apiRequest({
     route: '/cuentas/' + id,
     method: 'DELETE',
-    okMsj: 'Cuenta eliminada con exito',
-    errorMsj: 'Error al eliminar la cuenta',
+    okMessage: 'Cuenta eliminada con exito',
+    errorMessage: 'Error al eliminar la cuenta',
     revalidate: routes,
   });
 }

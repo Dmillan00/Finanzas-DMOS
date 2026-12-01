@@ -1,15 +1,15 @@
 'use server';
 
-import type { EstadoForm } from '@/lib/helper';
-import { apiPeticiones } from '@/lib/helper';
+import type { FormState } from '@/lib/helper';
+import { apiRequest } from '@/lib/helper';
 // Server Actions de categorias: validan el form y llaman a la API
 // Paginas que se revalidan tras cada cambio
 const routes = ['/movimientos', '/categorias', '/'];
 
 export async function createCategory(
-  prevState: EstadoForm,
+  prevState: FormState,
   formData: FormData,
-): Promise<EstadoForm> {
+): Promise<FormState> {
   const name = formData.get('nombre');
   const type = formData.get('tipo');
   const limitInput = formData.get('limite');
@@ -43,21 +43,21 @@ export async function createCategory(
     body.limite = limit;
   }
 
-  return apiPeticiones({
+  return apiRequest({
     route: '/categorias',
     method: 'POST',
     body,
-    okMsj: 'Categoria creada con exito',
-    errorMsj: 'Error al crear la categoria',
+    okMessage: 'Categoria creada con exito',
+    errorMessage: 'Error al crear la categoria',
     revalidate: routes,
   });
 }
 
 export async function updateCategory(
   id: number,
-  prevState: EstadoForm,
+  prevState: FormState,
   formData: FormData,
-): Promise<EstadoForm> {
+): Promise<FormState> {
   const name = formData.get('nombre');
   const limitInput = formData.get('limite');
 
@@ -82,25 +82,25 @@ export async function updateCategory(
     limit = parsedLimit;
   }
 
-  return apiPeticiones({
+  return apiRequest({
     route: '/categorias/' + id,
     method: 'PATCH',
     body: {
       nombre: name,
       limite: limit,
     },
-    okMsj: 'Categoria editada con exito',
-    errorMsj: 'Error al editar la categoria',
+    okMessage: 'Categoria editada con exito',
+    errorMessage: 'Error al editar la categoria',
     revalidate: routes,
   });
 }
 
-export async function deleteCategory(id: number): Promise<EstadoForm> {
-  return apiPeticiones({
+export async function deleteCategory(id: number): Promise<FormState> {
+  return apiRequest({
     route: '/categorias/' + id,
     method: 'DELETE',
-    okMsj: 'Categoria eliminada con exito',
-    errorMsj: 'Error al eliminar la categoria',
+    okMessage: 'Categoria eliminada con exito',
+    errorMessage: 'Error al eliminar la categoria',
     revalidate: routes,
   });
 }

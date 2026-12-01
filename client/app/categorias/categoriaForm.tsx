@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from 'react';
 import { createCategory, updateCategory } from './actions';
-import type { Categoria } from '@/components/props';
+import type { Category } from '@/components/props';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Button } from '@/components/ui/button';
 import {
@@ -26,7 +26,7 @@ export default function CategoriaForm({
   categoria,
   onSuccess,
 }: {
-  categoria?: Categoria;
+  categoria?: Category;
   onSuccess?: () => void;
 }) {
   const action = categoria

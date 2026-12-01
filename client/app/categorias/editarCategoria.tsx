@@ -1,6 +1,6 @@
 'use client';
 
-import type { Categoria } from '@/components/props';
+import type { Category } from '@/components/props';
 import { useState } from 'react';
 import CategoriaForm from './categoriaForm';
 import { Pencil } from 'lucide-react';
@@ -12,12 +12,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { PANEL_MOVIL } from '@/lib/estilos';
+import { MOBILE_PANEL } from '@/lib/estilos';
 
 export default function EditarCategoria({
   categoria,
 }: {
-  categoria: Categoria;
+  categoria: Category;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -34,7 +34,7 @@ export default function EditarCategoria({
           </Button>
         }
       />
-      <DialogContent className={PANEL_MOVIL}>
+      <DialogContent className={MOBILE_PANEL}>
         <DialogHeader>
           <DialogTitle>
             Editar Categoría:{' '}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState, useTransition } from 'react';
-import type { Categoria, Cuenta, Deuda, Recurrente } from '@/components/props';
+import type { Category, Account, Debt, Recurrent } from '@/components/props';
 import { MoreVertical, Pause, Pencil, Play, Trash } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -23,7 +23,7 @@ import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { useActionToast } from '@/lib/clientHooks';
-import { PANEL_MOVIL, PANEL_MOVIL_ANCHO } from '@/lib/estilos';
+import { MOBILE_PANEL, MOBILE_PANEL_WIDE } from '@/lib/estilos';
 import {
   deleteRecurrent,
   registerRecurrentPayment,
@@ -31,7 +31,7 @@ import {
   reactivateRecurrent,
 } from './actions';
 import RecurrenteForm from './recurrenteForm';
-import AvisoDeuda, { seExcede } from '@/components/avisoDeuda';
+import DebtNotice, { exceedsLimit } from '@/components/avisoDeuda';
 import SelectorFecha from './selectorFecha';
 
 // Pagar/Cobrar: el importe viene precargado pero se puede cambiar
@@ -41,13 +41,13 @@ function PaymentForm({
   debtPending,
   onSuccess,
 }: {
-  recurrente: Recurrente;
+  recurrente: Recurrent;
   debtPending: number | null;
   onSuccess: () => void;
 }) {
-  // Monto como texto (valor del input); AvisoDeuda lo puede ajustar
+  // Monto como texto (valor del input); DebtNotice lo puede ajustar
   const [amount, setAmount] = useState(recurrente.monto);
-  const exceeded = seExcede(amount, debtPending);
+  const exceeded = exceedsLimit(amount, debtPending);
 
   const [state, formAction, isPending] = useActionState(
     registerRecurrentPayment.bind(null, recurrente.recurrenteId),
@@ -73,10 +73,10 @@ function PaymentForm({
             onChange={(e) => setAmount(e.target.value)}
           />
         </Field>
-        <AvisoDeuda
-          monto={amount}
-          pendiente={debtPending}
-          onAjustar={setAmount}
+        <DebtNotice
+          amount={amount}
+          pending={debtPending}
+          onAdjust={setAmount}
         />
         <Button
           type="submit"
@@ -95,7 +95,7 @@ function ReactivateForm({
   recurrente,
   onSuccess,
 }: {
-  recurrente: Recurrente;
+  recurrente: Recurrent;
   onSuccess: () => void;
 }) {
   const [state, formAction, isPending] = useActionState(
@@ -133,10 +133,10 @@ export default function AccionesRecurrente({
   categorias,
   deudas,
 }: {
-  recurrente: Recurrente;
-  cuentas: Cuenta[];
-  categorias: Categoria[];
-  deudas: Deuda[];
+  recurrente: Recurrent;
+  cuentas: Account[];
+  categorias: Category[];
+  deudas: Debt[];
 }) {
   const [payOpen, setPayOpen] = useState(false);
   const [reactivateOpen, setReactivateOpen] = useState(false);
@@ -276,7 +276,7 @@ export default function AccionesRecurrente({
 
       {/* Diálogos: fuera del menú para que no se desmonten al cerrarlo */}
       <Dialog open={payOpen} onOpenChange={setPayOpen}>
-        <DialogContent className={PANEL_MOVIL}>
+        <DialogContent className={MOBILE_PANEL}>
           <DialogHeader>
             <DialogTitle>
               {verb}: <span className="text-primary">{recurrente.nombre}</span>
@@ -297,7 +297,7 @@ export default function AccionesRecurrente({
       </Dialog>
 
       <Dialog open={reactivateOpen} onOpenChange={setReactivateOpen}>
-        <DialogContent className={PANEL_MOVIL}>
+        <DialogContent className={MOBILE_PANEL}>
           <DialogHeader>
             <DialogTitle>
               Reactivar:{' '}
@@ -318,7 +318,7 @@ export default function AccionesRecurrente({
       </Dialog>
 
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent className={PANEL_MOVIL_ANCHO}>
+        <DialogContent className={MOBILE_PANEL_WIDE}>
           <DialogHeader>
             <DialogTitle>
               Editar Recurrente:{' '}

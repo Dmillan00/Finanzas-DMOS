@@ -2,28 +2,28 @@
 
 import { TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { formatearMonto } from '@/lib/formatos';
+import { formatAmount } from '@/lib/formatos';
 
 // Si el pago supera lo que queda de la deuda, avisa y ofrece recortarlo.
 // El formulario no deja enviar hasta que se ajuste (el back también lo bloquea).
-export function seExcede(monto: string, pendiente: number | null) {
-  return pendiente !== null && Number(monto) > pendiente;
+export function exceedsLimit(amount: string, pending: number | null) {
+  return pending !== null && Number(amount) > pending;
 }
 
-export default function AvisoDeuda({
-  monto,
-  pendiente,
-  onAjustar,
+export default function DebtNotice({
+  amount,
+  pending,
+  onAdjust,
 }: {
-  monto: string;
-  pendiente: number | null;
-  onAjustar: (valor: string) => void;
+  amount: string;
+  pending: number | null;
+  onAdjust: (value: string) => void;
 }) {
-  if (pendiente === null || !seExcede(monto, pendiente)) {
+  if (pending === null || !exceedsLimit(amount, pending)) {
     return null;
   }
 
-  const queda = pendiente.toFixed(2);
+  const remaining = pending.toFixed(2);
 
   return (
     <div
@@ -32,15 +32,15 @@ export default function AvisoDeuda({
     >
       <TriangleAlert className="size-4 shrink-0" />
       <span className="flex-1">
-        Solo quedan {formatearMonto(queda)} por pagar de esta deuda.
+        Solo quedan {formatAmount(remaining)} por pagar de esta deuda.
       </span>
       <Button
         type="button"
         size="sm"
         variant="outline"
-        onClick={() => onAjustar(queda)}
+        onClick={() => onAdjust(remaining)}
       >
-        Ajustar a {formatearMonto(queda)}
+        Ajustar a {formatAmount(remaining)}
       </Button>
     </div>
   );
