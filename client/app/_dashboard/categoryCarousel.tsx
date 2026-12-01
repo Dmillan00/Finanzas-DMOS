@@ -42,14 +42,18 @@ export default function CategoryCarousel({
   }
 
   if (withLimit.length === 0) {
-    return <EmptyState>Sin categorías con límite</EmptyState>;
+    return (
+      <EmptyState className="flex-1">Sin categorías con límite</EmptyState>
+    );
   }
 
   // Cuantas han pasado su limite (en todas las paginas), segun el exceso del back
   const overLimit = withLimit.filter((c) => Number(c.exceso) > 0).length;
 
   return (
-    <div className="relative bg-card border rounded-xl">
+    // flex-1: la caja llena el alto de la fila y mide lo mismo que "Ultimos
+    // movimientos", haya 1 o 4 categorias
+    <div className="relative flex flex-1 flex-col bg-card border rounded-xl">
       {/* Cuantas han pasado el limite, a la derecha (el titulo va fuera, en el
           h2 de page.tsx, y el rango del periodo ya sale en "EsteMes") */}
       {overLimit > 0 && (
@@ -62,13 +66,14 @@ export default function CategoryCarousel({
 
       {/* 2 columnas en todos los tamaños. Separadores: linea vertical entre las
           dos columnas y horizontal bajo la primera fila */}
-      <div className="grid grid-cols-2">
+      <div className="grid flex-1 auto-rows-fr grid-cols-2">
         {items.map((category, i) => (
           <div
             key={category.categoriaId}
             className={cn(
-              // min-w-0: sin esto el nombre largo estira la celda y no se corta
-              'min-w-0 p-3 sm:p-4',
+              // min-w-0: sin esto el nombre largo estira la celda y no se corta.
+              // items-center: si la fila se estira, el anillo queda centrado
+              'flex min-w-0 items-center p-3 sm:p-4',
               i % 2 === 0 && i + 1 < items.length && 'border-r',
               i < 2 && items.length > 2 && 'border-b',
             )}
@@ -84,7 +89,7 @@ export default function CategoryCarousel({
           <div
             key={'empty-' + i}
             aria-hidden
-            className="invisible min-w-0 p-3 sm:p-4"
+            className="invisible flex min-w-0 items-center p-3 sm:p-4"
           >
             <CategoryRing category={items[0]} />
           </div>

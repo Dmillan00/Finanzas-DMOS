@@ -47,7 +47,7 @@ export default function CategoryRing({
   return (
     // Movil: anillo arriba y texto centrado debajo (la celda mide ~160 px);
     // desde sm: anillo a la izquierda y texto a la derecha
-    <div className="flex min-w-0 flex-col items-center gap-2 text-center sm:flex-row sm:gap-3 sm:text-left">
+    <div className="flex w-full min-w-0 flex-col items-center gap-2 text-center sm:flex-row sm:gap-3 sm:text-left">
       <ChartContainer
         config={config}
         className="aspect-square size-28 shrink-0"
