@@ -151,6 +151,40 @@
   }
 }
 
+/* Campana con algo para hoy o atrasado: un balanceo amplio y amortiguado (con un poco de zoom), una sola vez
+   al cargar la página (con 500 ms de retraso para que la página ya esté
+   pintada). Sin movimiento si el sistema lo tiene reducido. */
+@keyframes agitar-campana {
+  15% {
+    transform: rotate(-28deg) scale(1.25);
+  }
+  30% {
+    transform: rotate(24deg) scale(1.25);
+  }
+  45% {
+    transform: rotate(-20deg) scale(1.2);
+  }
+  60% {
+    transform: rotate(14deg) scale(1.15);
+  }
+  75% {
+    transform: rotate(-7deg) scale(1.08);
+  }
+  90% {
+    transform: rotate(3deg) scale(1.02);
+  }
+  to {
+    transform: rotate(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .campana-agitar {
+    transform-origin: top center;
+    animation: agitar-campana 1000ms var(--ease-out) 500ms both;
+  }
+}
+
 /* Entrada escalonada: cada hijo directo entra 50ms después del anterior */
 .stagger > * {
   animation: aparecer 250ms var(--ease-out) both;

@@ -8,6 +8,7 @@ import { CategoriasModule } from './categorias/categorias.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
 import { RecurrentesModule } from './recurrentes/recurrentes.module.js';
 import { DeudasModule } from './deudas/deudas.module.js';
+import { RecordatoriosModule } from './recordatorios/recordatorios.module.js';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { DeudasModule } from './deudas/deudas.module.js';
     DashboardModule,
     RecurrentesModule,
     DeudasModule,
+    RecordatoriosModule,
   ],
   controllers: [AppController],
   providers: [AppService],

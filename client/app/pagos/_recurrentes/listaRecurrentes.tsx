@@ -63,8 +63,10 @@ export default function RecurrentList({
 
   return (
     <div className="flex flex-col gap-6 mt-5">
-      <div className="grid grid-cols-2 lg:grid-cols-3">
-        <div className="flex flex-col gap-1 pr-4">
+      {/* Móvil: apilado (suscripciones a todo el ancho, próximo pago debajo con
+          raya superior). Desde lg: tres columnas con raya izquierda */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-0">
+        <div className="flex flex-col gap-1 lg:pr-4">
           <span className="text-xs uppercase tracking-wider text-muted-foreground">
             Suscripciones al mes
           </span>
@@ -75,20 +77,22 @@ export default function RecurrentList({
             Anuales prorrateadas ÷ 12
           </span>
         </div>
-        <div className="flex flex-col gap-1 border-l pl-4">
+        <div className="flex flex-col gap-1 border-t pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-4">
           <span className="text-xs uppercase tracking-wider text-muted-foreground">
             Próximo pago
           </span>
           {nextPayment ? (
-            <>
-              <span className="text-lg font-semibold truncate">
+            // Móvil: nombre a la izquierda y fecha a la derecha (el nombre solo
+            // se corta si no cabe). Desde lg: uno encima del otro, como antes
+            <div className="flex items-baseline justify-between gap-3 lg:flex-col lg:items-start lg:justify-start lg:gap-1">
+              <span className="min-w-0 truncate text-lg font-semibold">
                 {nextPayment.nombre}
               </span>
-              <span className="text-sm text-muted-foreground">
+              <span className="shrink-0 text-right text-sm text-muted-foreground lg:text-left">
                 {formatPeriod(nextPayment.proximaFecha)} ·{' '}
                 {daysText(daysUntil(nextPayment.proximaFecha))}
               </span>
-            </>
+            </div>
           ) : (
             <span className="text-sm text-muted-foreground">
               Ninguno activo

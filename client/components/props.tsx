@@ -69,6 +69,22 @@ export type Recurrent = {
   categoria: { categoriaId: number; nombre: string };
 };
 
+export type ReminderFrequency = 'UNA_VEZ' | 'SEMANAL' | 'MENSUAL' | 'ANUAL';
+
+export type Reminder = {
+  recordatorioId: number;
+  nombre: string;
+  mensaje: string | null;
+  frecuencia: ReminderFrequency;
+  proximaFecha: string; // ISO, medianoche UTC
+};
+
+// Respuesta de GET /recordatorios/pendientes: lo que muestra la campana
+export type PendingResponse = {
+  recordatorios: Reminder[];
+  pagos: Recurrent[];
+};
+
 export type Debt = {
   deudaId: number;
   nombre: string;

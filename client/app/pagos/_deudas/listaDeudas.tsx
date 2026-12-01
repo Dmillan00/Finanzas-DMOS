@@ -41,7 +41,9 @@ export default function DebtList({
   return (
     <div className="flex flex-col gap-6 mt-5">
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-y-4">
-        <div className="flex flex-col gap-1 pr-4">
+        {/* Móvil: el total ocupa toda la fila y Pagado | Cuotas van debajo, en dos
+            columnas. Desde lg, las tres en una sola fila */}
+        <div className="col-span-2 flex flex-col gap-1 lg:col-span-1 lg:pr-4">
           <span className="text-xs uppercase tracking-wider text-muted-foreground">
             Total pendiente
           </span>
@@ -52,7 +54,7 @@ export default function DebtList({
             De {formatAmount(resumen.total)} en {resumen.numDeudas} deudas
           </span>
         </div>
-        <div className="flex flex-col gap-1 border-l pl-4">
+        <div className="flex flex-col gap-1 pr-4 lg:border-l lg:pl-4">
           <span className="text-xs uppercase tracking-wider text-muted-foreground">
             Pagado
           </span>
@@ -63,7 +65,7 @@ export default function DebtList({
             {resumen.porcentaje} % del total
           </span>
         </div>
-        <div className="flex flex-col gap-1 lg:border-l lg:pl-4">
+        <div className="flex flex-col gap-1 border-l pl-4">
           <span className="text-xs uppercase tracking-wider text-muted-foreground">
             Cuotas al mes
           </span>

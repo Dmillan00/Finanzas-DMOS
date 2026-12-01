@@ -32,7 +32,7 @@ import {
 } from './actions';
 import RecurrenteForm from './recurrenteForm';
 import DebtNotice, { exceedsLimit } from '@/components/avisoDeuda';
-import SelectorFecha from './selectorFecha';
+import SelectorFecha from '@/components/selectorFecha';
 
 // Pagar/Cobrar: el importe viene precargado pero se puede cambiar
 // debtPending: lo que queda de su deuda (null si no tiene)
