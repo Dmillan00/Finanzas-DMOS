@@ -1,16 +1,20 @@
 'use server';
 
-import { apiPeticiones } from '@/libs/helper';
-import type { EstadoForm } from '@/libs/helper';
+import { apiRequest } from '@/lib/helper';
+import type { FormState } from '@/lib/helper';
+
+// Server Actions de movimientos: validan el form y llaman a la API
 // /pagos: el pendiente de una deuda depende de sus movimientos
 const routes = ['/movimientos', '/cuentas', '/', '/pagos'];
 
-type BodyEditar = Omit<BodyMovimiento, 'tipo' | 'nota' | 'deudaId'> & {
+// Body del PATCH: sin tipo (inmutable); nota y deuda aceptan null para vaciarse
+type UpdateMovementBody = Omit<MovementBody, 'tipo' | 'nota' | 'deudaId'> & {
   nota?: string | null;
   deudaId?: number | null;
 };
 
-type BodyMovimiento = {
+// Body del POST. Las claves son las de la API, se quedan igual (en español)
+type MovementBody = {
   nombre: string;
   monto: number;
   tipo: string;
@@ -22,182 +26,192 @@ type BodyMovimiento = {
   deudaId?: number;
 };
 
-export async function crearMovimiento(
-  estadoPrevio: EstadoForm,
+export async function createMovement(
+  prevState: FormState,
   formData: FormData,
-): Promise<EstadoForm> {
+): Promise<FormState> {
   // Lee cada campo del form por su atributo name. formData.get() devuelve
   // string | File | null, así que todo llega como texto (o null si no viene)
-  const nombre = formData.get('nombre');
+  const name = formData.get('nombre');
   // Number() convierte el texto a número; si no es válido da NaN (se valida abajo)
-  const monto = Number(formData.get('monto'));
-  const tipo = formData.get('tipo');
+  const amount = Number(formData.get('monto'));
+  const type = formData.get('tipo');
   // El <select> manda el id como texto: se pasa a número. Vacío ('') → 0, que falla la validación
-  const cuentaBaseId = Number(formData.get('cuentaBaseId'));
+  const baseAccountId = Number(formData.get('cuentaBaseId'));
   // Opcionales: se dejan como texto y solo se añaden al body si vienen rellenos
-  const fecha = formData.get('fecha');
-  const nota = formData.get('nota');
+  const dateInput = formData.get('fecha');
+  const note = formData.get('nota');
   // Solo existe uno de los dos según el tipo: categoría (ingreso/gasto) o cuenta destino (transferencia)
-  const categoriaId = formData.get('categoriaId');
-  const cuentaDestinoId = formData.get('cuentaDestinoId');
+  const categoryIdInput = formData.get('categoriaId');
+  const destinationAccountIdInput = formData.get('cuentaDestinoId');
 
-  if (typeof nombre !== 'string' || typeof tipo !== 'string') {
+  if (typeof name !== 'string' || typeof type !== 'string') {
     return { ok: false, message: 'Nombre y tipo deben ser strings' };
   }
 
-  if (nombre.trim() === '') {
+  if (name.trim() === '') {
     return { ok: false, message: 'El nombre no puede estar vacío' };
   }
 
-  if (Number(monto) <= 0 || Number.isNaN(monto)) {
+  if (amount <= 0 || Number.isNaN(amount)) {
     return { ok: false, message: 'Error en el formato del monto' };
   }
 
-  if (!Number.isInteger(cuentaBaseId) || cuentaBaseId < 1) {
+  if (!Number.isInteger(baseAccountId) || baseAccountId < 1) {
     return { ok: false, message: 'Debes elegir una cuenta de origen' };
   }
 
-  const baseDeMovimiento: BodyMovimiento = {
-    nombre,
-    monto,
-    tipo,
-    cuentaBaseId,
+  const body: MovementBody = {
+    nombre: name,
+    monto: amount,
+    tipo: type,
+    cuentaBaseId: baseAccountId,
   };
 
-  if (typeof fecha === 'string' && fecha.length > 0) {
-    const fechaMovimiento = new Date(fecha);
+  if (typeof dateInput === 'string' && dateInput.length > 0) {
+    const movementDate = new Date(dateInput);
 
-    if (Number.isNaN(fechaMovimiento.getTime())) {
+    if (Number.isNaN(movementDate.getTime())) {
       return { ok: false, message: 'Error en el formato de la fecha' };
     }
 
-    baseDeMovimiento.fecha = fechaMovimiento.toISOString();
+    body.fecha = movementDate.toISOString();
   }
 
-  if (typeof nota === 'string' && nota.length > 0) {
-    baseDeMovimiento.nota = nota;
+  if (typeof note === 'string' && note.length > 0) {
+    body.nota = note;
   }
 
-  if (typeof categoriaId === 'string' && categoriaId.length > 0) {
-    baseDeMovimiento.categoriaId = Number(categoriaId);
+  if (typeof categoryIdInput === 'string' && categoryIdInput.length > 0) {
+    body.categoriaId = Number(categoryIdInput);
   }
 
-  if (typeof cuentaDestinoId === 'string' && cuentaDestinoId.length > 0) {
-    const destino = Number(cuentaDestinoId);
+  if (
+    typeof destinationAccountIdInput === 'string' &&
+    destinationAccountIdInput.length > 0
+  ) {
+    const destinationAccountId = Number(destinationAccountIdInput);
 
-    if (!Number.isInteger(destino) || destino < 1) {
+    if (!Number.isInteger(destinationAccountId) || destinationAccountId < 1) {
       return { ok: false, message: 'Error en el formato de la cuenta destino' };
     }
 
-    baseDeMovimiento.cuentaDestinoId = destino;
+    body.cuentaDestinoId = destinationAccountId;
   }
 
   // El select de deuda solo existe en GASTO; 'ninguna' = sin deuda
-  const deudaId = formData.get('deudaId');
-  if (typeof deudaId === 'string' && deudaId !== 'ninguna' && deudaId !== '') {
-    baseDeMovimiento.deudaId = Number(deudaId);
+  const debtIdInput = formData.get('deudaId');
+  if (
+    typeof debtIdInput === 'string' &&
+    debtIdInput !== 'ninguna' &&
+    debtIdInput !== ''
+  ) {
+    body.deudaId = Number(debtIdInput);
   }
 
-  return apiPeticiones({
+  return apiRequest({
     route: '/movimientos',
     method: 'POST',
-    body: baseDeMovimiento,
-    okMsj: 'Movimiento creado con exito',
-    errorMsj: 'Error al crear el movimiento',
+    body,
+    okMessage: 'Movimiento creado con exito',
+    errorMessage: 'Error al crear el movimiento',
     revalidate: routes,
   });
 }
 
-export async function editarMovimiento(
+export async function updateMovement(
   id: number,
-  estadoPrevio: EstadoForm,
-  formdata: FormData,
-): Promise<EstadoForm> {
-  const nombre = formdata.get('nombre');
-  const monto = Number(formdata.get('monto'));
-  const cuentaBaseId = Number(formdata.get('cuentaBaseId'));
-  const fecha = formdata.get('fecha');
-  const nota = formdata.get('nota');
-  const categoriaId = formdata.get('categoriaId');
-  const cuentaDestinoId = formdata.get('cuentaDestinoId');
+  prevState: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const name = formData.get('nombre');
+  const amount = Number(formData.get('monto'));
+  const baseAccountId = Number(formData.get('cuentaBaseId'));
+  const dateInput = formData.get('fecha');
+  const note = formData.get('nota');
+  const categoryIdInput = formData.get('categoriaId');
+  const destinationAccountIdInput = formData.get('cuentaDestinoId');
 
-  if (typeof nombre !== 'string') {
+  if (typeof name !== 'string') {
     return { ok: false, message: 'Nombre debe ser strings' };
   }
 
-  if (nombre.trim() === '') {
+  if (name.trim() === '') {
     return { ok: false, message: 'El nombre no puede estar vacío' };
   }
 
-  if (Number(monto) <= 0 || Number.isNaN(monto)) {
+  if (amount <= 0 || Number.isNaN(amount)) {
     return { ok: false, message: 'Error en el formato del monto' };
   }
 
-  if (!Number.isInteger(cuentaBaseId) || cuentaBaseId < 1) {
+  if (!Number.isInteger(baseAccountId) || baseAccountId < 1) {
     return { ok: false, message: 'Debes elegir una cuenta de origen' };
   }
 
-  const BaseEditarMovimiento: BodyEditar = {
-    nombre,
-    monto,
-    cuentaBaseId,
+  const body: UpdateMovementBody = {
+    nombre: name,
+    monto: amount,
+    cuentaBaseId: baseAccountId,
   };
 
-  if (typeof fecha === 'string' && fecha.length > 0) {
-    const fechaMovimiento = new Date(fecha);
+  if (typeof dateInput === 'string' && dateInput.length > 0) {
+    const movementDate = new Date(dateInput);
 
-    if (Number.isNaN(fechaMovimiento.getTime())) {
+    if (Number.isNaN(movementDate.getTime())) {
       return { ok: false, message: 'Error en el formato de la fecha' };
     }
 
-    BaseEditarMovimiento.fecha = fechaMovimiento.toISOString();
+    body.fecha = movementDate.toISOString();
   }
 
-  if (typeof nota === 'string') {
-    if (nota.length > 0) {
-      BaseEditarMovimiento.nota = nota;
+  // Nota vaciada = null (PATCH: omitir no la toca)
+  if (typeof note === 'string') {
+    if (note.length > 0) {
+      body.nota = note;
     } else {
-      BaseEditarMovimiento.nota = null;
+      body.nota = null;
     }
   }
 
-  if (typeof categoriaId === 'string' && categoriaId.length > 0) {
-    BaseEditarMovimiento.categoriaId = Number(categoriaId);
+  if (typeof categoryIdInput === 'string' && categoryIdInput.length > 0) {
+    body.categoriaId = Number(categoryIdInput);
   }
 
-  if (typeof cuentaDestinoId === 'string' && cuentaDestinoId.length > 0) {
-    const destino = Number(cuentaDestinoId);
+  if (
+    typeof destinationAccountIdInput === 'string' &&
+    destinationAccountIdInput.length > 0
+  ) {
+    const destinationAccountId = Number(destinationAccountIdInput);
 
-    if (!Number.isInteger(destino) || destino < 1) {
+    if (!Number.isInteger(destinationAccountId) || destinationAccountId < 1) {
       return { ok: false, message: 'Error en el formato de la cuenta destino' };
     }
 
-    BaseEditarMovimiento.cuentaDestinoId = destino;
+    body.cuentaDestinoId = destinationAccountId;
   }
 
   // Si el select de deuda está en el form: 'ninguna' desenlaza (null)
-  const deudaId = formdata.get('deudaId');
-  if (typeof deudaId === 'string' && deudaId !== '') {
-    BaseEditarMovimiento.deudaId =
-      deudaId === 'ninguna' ? null : Number(deudaId);
+  const debtIdInput = formData.get('deudaId');
+  if (typeof debtIdInput === 'string' && debtIdInput !== '') {
+    body.deudaId = debtIdInput === 'ninguna' ? null : Number(debtIdInput);
   }
 
-  return apiPeticiones({
+  return apiRequest({
     route: '/movimientos/' + id,
     method: 'PATCH',
-    body: BaseEditarMovimiento,
-    okMsj: 'Movimiento editado con exito',
-    errorMsj: 'Error al editar el movimiento',
+    body,
+    okMessage: 'Movimiento editado con exito',
+    errorMessage: 'Error al editar el movimiento',
     revalidate: routes,
   });
 }
 
-export async function eliminarMovimiento(id: number): Promise<EstadoForm> {
-  return apiPeticiones({
+export async function deleteMovement(id: number): Promise<FormState> {
+  return apiRequest({
     route: '/movimientos/' + id,
     method: 'DELETE',
-    okMsj: 'Movimiento eliminado con exito',
-    errorMsj: 'Error al eliminar el movimiento',
+    okMessage: 'Movimiento eliminado con exito',
+    errorMessage: 'Error al eliminar el movimiento',
     revalidate: routes,
   });
 }

@@ -1,47 +1,37 @@
 'use client';
 
-import { useActionState, useEffect } from 'react';
-import { crearDeuda, editarDeuda } from './actions';
-import type { Deuda } from '@/components/props';
+import { useActionState } from 'react';
+import { createDebt, updateDebt } from './actions';
+import type { Debt } from '@/components/props';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { toast } from 'sonner';
+import { useActionToast } from '@/lib/clientHooks';
 
+// Form compartido: con deuda edita, sin ella crea. onSuccess cierra el dialogo
 export default function DeudaForm({
   deuda,
-  onExito,
+  onSuccess,
 }: {
-  deuda?: Deuda;
-  onExito?: () => void;
+  deuda?: Debt;
+  onSuccess?: () => void;
 }) {
-  const accion = deuda ? editarDeuda.bind(null, deuda.deudaId) : crearDeuda;
+  const action = deuda ? updateDebt.bind(null, deuda.deudaId) : createDebt;
 
-  const [state, formAction, pending] = useActionState(accion, {
+  const [state, formAction, isPending] = useActionState(action, {
     ok: false,
     message: '',
   });
 
-  useEffect(() => {
-    if (!state.message) {
-      return;
-    }
+  // Toast con el resultado de la action; si fue bien, llama a onSuccess
+  useActionToast(state, onSuccess);
 
-    if (state.ok) {
-      toast.success(state.message);
-      onExito?.();
-    } else {
-      toast.error(state.message);
-    }
-  }, [state, onExito]);
+  // Par de textos segun editar o crear; luego se elige segun isPending
+  const labels = deuda
+    ? { idle: 'Guardar', pending: 'Guardando...' }
+    : { idle: 'Crear', pending: 'Creando...' };
 
-  const textButton = deuda
-    ? pending
-      ? 'Guardando...'
-      : 'Guardar'
-    : pending
-      ? 'Creando...'
-      : 'Crear';
+  const buttonText = isPending ? labels.pending : labels.idle;
 
   return (
     <form action={formAction}>
@@ -62,7 +52,7 @@ export default function DeudaForm({
             id="montoTotal"
             name="montoTotal"
             type="number"
-            step="0.01"
+            step={0.01}
             placeholder="0,00€"
             defaultValue={deuda?.montoTotal ?? ''}
           />
@@ -76,8 +66,8 @@ export default function DeudaForm({
             defaultValue={deuda?.nota ?? ''}
           />
         </Field>
-        <Button type="submit" disabled={pending} className="font-bold">
-          {textButton}
+        <Button type="submit" disabled={isPending} className="font-bold">
+          {buttonText}
         </Button>
       </FieldGroup>
     </form>

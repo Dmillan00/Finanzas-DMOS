@@ -1,25 +1,26 @@
 import type {
-  Categoria,
-  Cuenta,
-  Deuda,
-  Recurrente,
-  ResumenDeudas,
-  ResumenRecurrentes,
+  Category,
+  Account,
+  Debt,
+  Recurrent,
+  DebtSummary,
+  RecurrentSummary,
 } from '@/components/props';
 import { connection } from 'next/server';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
-import ListaRecurrentes from './listaRecurrentes';
-import ListaDeudas from './listaDeudas';
-import NuevoRecurrente from './nuevoRecurrente';
-import NuevaDeuda from './nuevaDeuda';
+import RecurrentList from './_recurrentes/listaRecurrentes';
+import DebtList from './_deudas/listaDeudas';
+import NuevoRecurrente from './_recurrentes/nuevoRecurrente';
+import NuevaDeuda from './_deudas/nuevaDeuda';
 
-const PESTANAS = [
-  { valor: 'recurrentes', label: 'Recurrentes' },
-  { valor: 'deudas', label: 'Deudas' },
+// Pestañas de la pagina; la activa se guarda en la URL (?tab=)
+const TABS = [
+  { value: 'recurrentes', label: 'Recurrentes' },
+  { value: 'deudas', label: 'Deudas' },
 ] as const;
 
-export default async function Pagos({
+export default async function PaymentsPage({
   searchParams,
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -29,7 +30,7 @@ export default async function Pagos({
   const tab = params.tab === 'deudas' ? 'deudas' : 'recurrentes';
 
   // Los totales los calcula el back (resumen de la pestaña activa)
-  const [resRecurrentes, resDeudas, resCuentas, resCategorias, resResumen] =
+  const [recurrentsRes, debtsRes, accountsRes, categoriesRes, summaryRes] =
     await Promise.all([
       fetch(process.env.API_URL + '/recurrentes'),
       fetch(process.env.API_URL + '/deudas'),
@@ -39,20 +40,20 @@ export default async function Pagos({
     ]);
 
   if (
-    !resRecurrentes.ok ||
-    !resDeudas.ok ||
-    !resCuentas.ok ||
-    !resCategorias.ok ||
-    !resResumen.ok
+    !recurrentsRes.ok ||
+    !debtsRes.ok ||
+    !accountsRes.ok ||
+    !categoriesRes.ok ||
+    !summaryRes.ok
   ) {
     throw new Error('Error al obtener los pagos');
   }
 
-  const recurrentes: Recurrente[] = await resRecurrentes.json();
-  const deudas: Deuda[] = await resDeudas.json();
-  const cuentas: Cuenta[] = await resCuentas.json();
-  const categorias: Categoria[] = await resCategorias.json();
-  const resumen: ResumenRecurrentes | ResumenDeudas = await resResumen.json();
+  const recurrents: Recurrent[] = await recurrentsRes.json();
+  const debts: Debt[] = await debtsRes.json();
+  const accounts: Account[] = await accountsRes.json();
+  const categories: Category[] = await categoriesRes.json();
+  const summary: RecurrentSummary | DebtSummary = await summaryRes.json();
 
   return (
     <main className="px-5 py-2 mx-auto w-full max-w-7xl">
@@ -61,55 +62,55 @@ export default async function Pagos({
           <h1 className="text-3xl font-semibold text-primary">Pagos</h1>
           <span className="text-muted-foreground">
             {tab === 'deudas'
-              ? `${deudas.length} deudas`
-              : `${recurrentes.length} recurrentes`}
+              ? `${debts.length} deudas`
+              : `${recurrents.length} recurrentes`}
           </span>
         </div>
         {tab === 'deudas' ? (
           <NuevaDeuda />
         ) : (
           <NuevoRecurrente
-            cuentas={cuentas}
-            categorias={categorias}
-            deudas={deudas}
+            cuentas={accounts}
+            categorias={categories}
+            deudas={debts}
           />
         )}
       </div>
 
       {/* Pestañas por searchParams: la página sigue siendo Server Component */}
       <nav aria-label="Secciones de pagos" className="mt-4 flex gap-6 border-b">
-        {PESTANAS.map((p) => (
+        {TABS.map((item) => (
           <Link
-            key={p.valor}
-            href={'/pagos?tab=' + p.valor}
-            aria-current={tab === p.valor ? 'page' : undefined}
+            key={item.value}
+            href={'/pagos?tab=' + item.value}
+            aria-current={tab === item.value ? 'page' : undefined}
             className={cn(
               '-mb-px border-b-2 py-2 font-medium transition-colors',
-              tab === p.valor
+              tab === item.value
                 ? 'border-primary text-foreground'
                 : 'border-transparent text-muted-foreground hover:text-foreground',
             )}
           >
-            {p.label}
+            {item.label}
           </Link>
         ))}
       </nav>
 
       {tab === 'deudas' ? (
-        <ListaDeudas
-          resumen={resumen as ResumenDeudas}
-          deudas={deudas}
-          recurrentes={recurrentes}
-          cuentas={cuentas}
-          categorias={categorias}
+        <DebtList
+          resumen={summary as DebtSummary}
+          deudas={debts}
+          recurrentes={recurrents}
+          cuentas={accounts}
+          categorias={categories}
         />
       ) : (
-        <ListaRecurrentes
-          resumen={resumen as ResumenRecurrentes}
-          recurrentes={recurrentes}
-          cuentas={cuentas}
-          categorias={categorias}
-          deudas={deudas}
+        <RecurrentList
+          resumen={summary as RecurrentSummary}
+          recurrentes={recurrents}
+          cuentas={accounts}
+          categorias={categories}
+          deudas={debts}
         />
       )}
     </main>

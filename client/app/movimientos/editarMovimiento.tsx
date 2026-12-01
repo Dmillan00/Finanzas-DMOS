@@ -1,6 +1,6 @@
 'use client';
 
-import type { Cuenta, Categoria, Deuda, Movimiento } from '@/components/props';
+import type { Account, Category, Debt, Movement } from '@/components/props';
 import MovimientoForm from './movimientoForm';
 import {
   Dialog,
@@ -8,39 +8,40 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { PANEL_MOVIL_ANCHO } from '@/libs/estilos';
+import { MOBILE_PANEL_WIDE } from '@/lib/estilos';
 
 export default function EditarMovimiento({
   cuentas,
   categorias,
   deudas,
   movimiento,
-  abierto,
-  onAbiertoChange,
+  open,
+  onOpenChange,
 }: {
-  cuentas: Cuenta[];
-  categorias: Categoria[];
-  deudas?: Deuda[];
-  movimiento: Movimiento;
-  abierto: boolean;
-  onAbiertoChange: (abierto: boolean) => void;
+  cuentas: Account[];
+  categorias: Category[];
+  deudas?: Debt[];
+  movimiento: Movement;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }) {
   return (
-    <Dialog open={abierto} onOpenChange={onAbiertoChange}>
-      <DialogContent className={PANEL_MOVIL_ANCHO}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className={MOBILE_PANEL_WIDE}>
         <DialogHeader>
           <DialogTitle>
             Editar Movimiento:{' '}
             <span className="text-primary">{movimiento.nombre}</span>
           </DialogTitle>
         </DialogHeader>
-        {abierto && (
+        {/* Solo se monta abierto, asi el form arranca limpio cada vez */}
+        {open && (
           <MovimientoForm
             cuentas={cuentas}
             categorias={categorias}
             deudas={deudas}
             movimiento={movimiento}
-            onExito={() => onAbiertoChange(false)}
+            onSuccess={() => onOpenChange(false)}
           />
         )}
       </DialogContent>

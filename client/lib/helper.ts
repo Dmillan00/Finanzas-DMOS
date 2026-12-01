@@ -1,22 +1,22 @@
 import { revalidatePath } from 'next/cache';
 
 // Type de estadoForm
-export type EstadoForm = { ok: boolean; message: string };
+export type FormState = { ok: boolean; message: string };
 
 //Type de peticion
-type OpcionesPeticion = {
+type RequestOptions = {
   route: string;
   method: 'POST' | 'PATCH' | 'DELETE';
   body?: unknown;
-  okMsj: string;
-  errorMsj: string;
+  okMessage: string;
+  errorMessage: string;
   revalidate: string[];
 };
 
 //Helper para msj de error
-export async function leerMensajeError(
+async function readErrorMessage(
   res: Response,
-  defaultMsg: string,
+  defaultMessage: string,
 ): Promise<string> {
   const body: unknown = await res.json().catch(() => null);
 
@@ -30,14 +30,12 @@ export async function leerMensajeError(
     }
   }
 
-  return defaultMsg;
+  return defaultMessage;
 }
 
 //Helper para opciones de peticion
-export async function apiPeticiones(
-  opciones: OpcionesPeticion,
-): Promise<EstadoForm> {
-  const { route, method, body, okMsj, errorMsj, revalidate } = opciones;
+export async function apiRequest(options: RequestOptions): Promise<FormState> {
+  const { route, method, body, okMessage, errorMessage, revalidate } = options;
 
   const config: RequestInit = { method };
 
@@ -56,12 +54,12 @@ export async function apiPeticiones(
   }
 
   if (!res.ok) {
-    return { ok: false, message: await leerMensajeError(res, errorMsj) };
+    return { ok: false, message: await readErrorMessage(res, errorMessage) };
   }
 
-  revalidate.forEach((ruta) => {
-    revalidatePath(ruta);
+  revalidate.forEach((path) => {
+    revalidatePath(path);
   });
 
-  return { ok: true, message: okMsj };
+  return { ok: true, message: okMessage };
 }

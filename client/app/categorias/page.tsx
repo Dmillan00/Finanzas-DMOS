@@ -1,35 +1,27 @@
-import type { Categoria } from '@/components/props';
+import type { Category } from '@/components/props';
 import EliminarCategoria from './eliminarCategoria';
 import EditarCategoria from './editarCategoria';
 import { connection } from 'next/server';
 import NuevaCategoria from './nuevaCategoria';
-import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
+import { TYPE_STYLES } from '@/lib/estilos';
 import { cn } from '@/lib/utils';
-import TextoDesplegable from '@/components/textoDesplegable';
+import ExpandableText from '@/components/textoDesplegable';
+import EmptyState from '@/components/emptyState';
 
-const ESTILO_TIPO = {
-  GASTO: {
-    icono: ArrowDownRight,
-    clases: 'bg-red-500/15 text-red-400',
-  },
-  INGRESO: {
-    icono: ArrowUpRight,
-    clases: 'bg-green-500/15 text-green-400',
-  },
-};
-
-const SECCIONES = [
-  { tipo: 'INGRESO', titulo: 'Ingresos' },
-  { tipo: 'GASTO', titulo: 'Gastos' },
+// Orden y titulo de las listas en que se divide la pagina
+const SECTIONS = [
+  { type: 'INGRESO', title: 'Ingresos' },
+  { type: 'GASTO', title: 'Gastos' },
 ] as const;
 
-export default async function Categorias() {
+export default async function CategoriesPage() {
+  // Pagina dinamica: no se pre-renderiza en el build (no hay back)
   await connection();
   const responseCategory = await fetch(process.env.API_URL + '/categorias');
   if (!responseCategory.ok) {
     throw new Error('Error al obtener las categorias');
   }
-  const categorias: Categoria[] = await responseCategory.json();
+  const categories: Category[] = await responseCategory.json();
 
   return (
     <main className="px-5 py-2 mx-auto w-full max-w-7xl">
@@ -37,7 +29,7 @@ export default async function Categorias() {
         <div>
           <h1 className="text-3xl font-semibold  text-primary">Categorías</h1>
           <span className="text-muted-foreground">
-            {categorias.length} categorías
+            {categories.length} categorías
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -45,50 +37,47 @@ export default async function Categorias() {
         </div>
       </div>
 
-      {categorias.length === 0 ? (
-        <p className="rounded-xl border border-dashed py-12 text-center text-muted-foreground">
-          Sin categorías
-        </p>
+      {/* Sin ninguna categoria: un solo aviso en lugar de las dos secciones */}
+      {categories.length === 0 ? (
+        <EmptyState>Sin categorías</EmptyState>
       ) : (
         <div className="flex flex-col stagger  gap-6 mt-5">
-          {SECCIONES.map((seccion) => {
-            const lista = categorias.filter(
-              (categoria) => categoria.tipo === seccion.tipo,
+          {SECTIONS.map((section) => {
+            const list = categories.filter(
+              (category) => category.tipo === section.type,
             );
 
             return (
-              <section key={seccion.tipo}>
+              <section key={section.type}>
                 <p className="text-sm text-muted-foreground mb-2">
-                  {seccion.titulo} · {lista.length}
+                  {section.title} · {list.length}
                 </p>
-                {lista.length === 0 ? (
-                  <p className="rounded-xl border border-dashed py-12 text-center text-muted-foreground">
-                    Sin categorías
-                  </p>
+                {/* Hay categorias, pero ninguna de este tipo (ingreso o gasto) */}
+                {list.length === 0 ? (
+                  <EmptyState>Sin categorías</EmptyState>
                 ) : (
                   <ul className="rounded-xl border divide-y overflow-hidden">
-                    {lista.map((categoria) => {
-                      const estilo = ESTILO_TIPO[categoria.tipo];
-                      const Icono = estilo.icono;
+                    {list.map((category) => {
+                      const style = TYPE_STYLES[category.tipo];
+                      const Icon = style.icon;
 
                       return (
                         <li
-                          className="flex items-center gap-4 px-4 py-3"
-                          key={categoria.categoriaId}
-                          style={{ backgroundColor: 'var(--card)' }}
+                          className="flex items-center gap-4 px-4 py-3 bg-card"
+                          key={category.categoriaId}
                         >
                           <div
                             className={cn(
                               'size-10 rounded-lg flex items-center justify-center',
-                              estilo.clases,
+                              style.classes,
                             )}
                           >
-                            <Icono></Icono>
+                            <Icon />
                           </div>
-                          <TextoDesplegable principal={categoria.nombre} />
+                          <ExpandableText primary={category.nombre} />
 
-                          <EditarCategoria categoria={categoria} />
-                          <EliminarCategoria categoria={categoria} />
+                          <EditarCategoria categoria={category} />
+                          <EliminarCategoria categoria={category} />
                         </li>
                       );
                     })}

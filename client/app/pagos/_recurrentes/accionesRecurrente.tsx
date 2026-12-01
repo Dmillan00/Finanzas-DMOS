@@ -1,7 +1,7 @@
 'use client';
 
-import { useActionState, useEffect, useState, useTransition } from 'react';
-import type { Categoria, Cuenta, Deuda, Recurrente } from '@/components/props';
+import { useActionState, useState, useTransition } from 'react';
+import type { Category, Account, Debt, Recurrent } from '@/components/props';
 import { MoreVertical, Pause, Pencil, Play, Trash } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,50 +22,42 @@ import {
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
-import { PANEL_MOVIL, PANEL_MOVIL_ANCHO } from '@/libs/estilos';
+import { useActionToast } from '@/lib/clientHooks';
+import { MOBILE_PANEL, MOBILE_PANEL_WIDE } from '@/lib/estilos';
 import {
-  eliminarRecurrente,
-  pagarRecurrente,
-  pausarRecurrente,
-  reactivarRecurrente,
+  deleteRecurrent,
+  registerRecurrentPayment,
+  pauseRecurrent,
+  reactivateRecurrent,
 } from './actions';
 import RecurrenteForm from './recurrenteForm';
-import AvisoDeuda, { seExcede } from '@/components/avisoDeuda';
+import DebtNotice, { exceedsLimit } from '@/components/avisoDeuda';
 import SelectorFecha from './selectorFecha';
 
 // Pagar/Cobrar: el importe viene precargado pero se puede cambiar
-// pendiente: lo que queda de su deuda (null si no tiene)
-function FormPago({
+// debtPending: lo que queda de su deuda (null si no tiene)
+function PaymentForm({
   recurrente,
-  pendiente,
-  onExito,
+  debtPending,
+  onSuccess,
 }: {
-  recurrente: Recurrente;
-  pendiente: number | null;
-  onExito: () => void;
+  recurrente: Recurrent;
+  debtPending: number | null;
+  onSuccess: () => void;
 }) {
-  const [monto, setMonto] = useState(recurrente.monto);
-  const excedido = seExcede(monto, pendiente);
+  // Monto como texto (valor del input); DebtNotice lo puede ajustar
+  const [amount, setAmount] = useState(recurrente.monto);
+  const exceeded = exceedsLimit(amount, debtPending);
 
-  const [state, formAction, pending] = useActionState(
-    pagarRecurrente.bind(null, recurrente.recurrenteId),
+  const [state, formAction, isPending] = useActionState(
+    registerRecurrentPayment.bind(null, recurrente.recurrenteId),
     { ok: false, message: '' },
   );
 
-  useEffect(() => {
-    if (!state.message) {
-      return;
-    }
+  // Toast con el resultado de la action; si fue bien, llama a onSuccess
+  useActionToast(state, onSuccess);
 
-    if (state.ok) {
-      toast.success(state.message);
-      onExito();
-    } else {
-      toast.error(state.message);
-    }
-  }, [state, onExito]);
-
-  const verbo = recurrente.tipo === 'INGRESO' ? 'Cobrar' : 'Pagar';
+  const verb = recurrente.tipo === 'INGRESO' ? 'Cobrar' : 'Pagar';
 
   return (
     <form action={formAction}>
@@ -76,18 +68,22 @@ function FormPago({
             id="monto"
             name="monto"
             type="number"
-            step="0.01"
-            value={monto}
-            onChange={(e) => setMonto(e.target.value)}
+            step={0.01}
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
           />
         </Field>
-        <AvisoDeuda monto={monto} pendiente={pendiente} onAjustar={setMonto} />
+        <DebtNotice
+          amount={amount}
+          pending={debtPending}
+          onAdjust={setAmount}
+        />
         <Button
           type="submit"
-          disabled={pending || excedido}
+          disabled={isPending || exceeded}
           className="font-bold"
         >
-          {pending ? 'Guardando...' : verbo}
+          {isPending ? 'Guardando...' : verb}
         </Button>
       </FieldGroup>
     </form>
@@ -95,30 +91,20 @@ function FormPago({
 }
 
 // Reactivar pide la próxima fecha: puede haberse quedado atrás
-function FormReactivar({
+function ReactivateForm({
   recurrente,
-  onExito,
+  onSuccess,
 }: {
-  recurrente: Recurrente;
-  onExito: () => void;
+  recurrente: Recurrent;
+  onSuccess: () => void;
 }) {
-  const [state, formAction, pending] = useActionState(
-    reactivarRecurrente.bind(null, recurrente.recurrenteId),
+  const [state, formAction, isPending] = useActionState(
+    reactivateRecurrent.bind(null, recurrente.recurrenteId),
     { ok: false, message: '' },
   );
 
-  useEffect(() => {
-    if (!state.message) {
-      return;
-    }
-
-    if (state.ok) {
-      toast.success(state.message);
-      onExito();
-    } else {
-      toast.error(state.message);
-    }
-  }, [state, onExito]);
+  // Toast con el resultado de la action; si fue bien, llama a onSuccess
+  useActionToast(state, onSuccess);
 
   return (
     <form action={formAction}>
@@ -131,55 +117,59 @@ function FormReactivar({
             inicialIso={recurrente.proximaFecha}
           />
         </Field>
-        <Button type="submit" disabled={pending} className="font-bold">
-          {pending ? 'Guardando...' : 'Reactivar'}
+        <Button type="submit" disabled={isPending} className="font-bold">
+          {isPending ? 'Guardando...' : 'Reactivar'}
         </Button>
       </FieldGroup>
     </form>
   );
 }
 
+// Acciones de cada recurrente: pagar/cobrar, reactivar, pausar, editar y borrar.
+// Guarda el estado de abierto de los 4 dialogos
 export default function AccionesRecurrente({
   recurrente,
   cuentas,
   categorias,
   deudas,
 }: {
-  recurrente: Recurrente;
-  cuentas: Cuenta[];
-  categorias: Categoria[];
-  deudas: Deuda[];
+  recurrente: Recurrent;
+  cuentas: Account[];
+  categorias: Category[];
+  deudas: Debt[];
 }) {
-  const [pagarAbierto, setPagarAbierto] = useState(false);
-  const [reactivarAbierto, setReactivarAbierto] = useState(false);
-  const [editarAbierto, setEditarAbierto] = useState(false);
-  const [eliminarAbierto, setEliminarAbierto] = useState(false);
-  const [pendiente, startTransition] = useTransition();
+  const [payOpen, setPayOpen] = useState(false);
+  const [reactivateOpen, setReactivateOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [isPending, startTransition] = useTransition();
 
-  const verbo = recurrente.tipo === 'INGRESO' ? 'Cobrar' : 'Pagar';
+  const verb = recurrente.tipo === 'INGRESO' ? 'Cobrar' : 'Pagar';
 
-  const deuda = deudas.find((d) => d.deudaId === recurrente.deudaId);
-  const pendienteDeuda = deuda ? Number(deuda.pendiente) : null;
+  // Deuda enlazada (si tiene): limita el pago y decide si se puede reactivar
+  const debt = deudas.find((d) => d.deudaId === recurrente.deudaId);
+  const debtPending = debt ? Number(debt.pendiente) : null;
 
-  const pausar = () => {
+  const pause = () => {
     startTransition(async () => {
-      const resultado = await pausarRecurrente(recurrente.recurrenteId);
-      if (resultado.ok) {
-        toast.success(resultado.message);
+      const result = await pauseRecurrent(recurrente.recurrenteId);
+      if (result.ok) {
+        toast.success(result.message);
       } else {
-        toast.error(resultado.message);
+        toast.error(result.message);
       }
     });
   };
 
-  const eliminar = () => {
+  // Borra y cierra el dialogo solo si la API responde bien; si no, toast de error
+  const confirmDelete = () => {
     startTransition(async () => {
-      const resultado = await eliminarRecurrente(recurrente.recurrenteId);
-      if (resultado.ok) {
-        toast.success(resultado.message);
-        setEliminarAbierto(false);
+      const result = await deleteRecurrent(recurrente.recurrenteId);
+      if (result.ok) {
+        toast.success(result.message);
+        setDeleteOpen(false);
       } else {
-        toast.error(resultado.message);
+        toast.error(result.message);
       }
     });
   };
@@ -195,16 +185,16 @@ export default function AccionesRecurrente({
             variant={'outline'}
             size="sm"
             className="flex-1 border-primary/50 text-primary lg:flex-none"
-            onClick={() => setPagarAbierto(true)}
+            onClick={() => setPayOpen(true)}
           >
-            {verbo}
+            {verb}
           </Button>
-        ) : deuda?.saldada ? null : (
+        ) : debt?.saldada ? null : (
           <Button
             variant={'outline'}
             size="sm"
             className="flex-1 lg:flex-none"
-            onClick={() => setReactivarAbierto(true)}
+            onClick={() => setReactivateOpen(true)}
           >
             <Play />
             Reactivar
@@ -220,8 +210,8 @@ export default function AccionesRecurrente({
               size="icon-sm"
               aria-label="Pausar"
               title="Pausar"
-              disabled={pendiente}
-              onClick={pausar}
+              disabled={isPending}
+              onClick={pause}
             >
               <Pause />
             </Button>
@@ -231,7 +221,7 @@ export default function AccionesRecurrente({
             className={'text-muted-foreground'}
             size="icon-sm"
             aria-label="Editar"
-            onClick={() => setEditarAbierto(true)}
+            onClick={() => setEditOpen(true)}
           >
             <Pencil />
           </Button>
@@ -240,7 +230,7 @@ export default function AccionesRecurrente({
             className={'text-muted-foreground hover:text-destructive'}
             size="icon-sm"
             aria-label="Borrar"
-            onClick={() => setEliminarAbierto(true)}
+            onClick={() => setDeleteOpen(true)}
           >
             <Trash />
           </Button>
@@ -263,18 +253,18 @@ export default function AccionesRecurrente({
             />
             <DropdownMenuContent align="end">
               {recurrente.activo && (
-                <DropdownMenuItem onClick={pausar} disabled={pendiente}>
+                <DropdownMenuItem onClick={pause} disabled={isPending}>
                   <Pause />
                   Pausar
                 </DropdownMenuItem>
               )}
-              <DropdownMenuItem onClick={() => setEditarAbierto(true)}>
+              <DropdownMenuItem onClick={() => setEditOpen(true)}>
                 <Pencil />
                 Editar
               </DropdownMenuItem>
               <DropdownMenuItem
                 variant="destructive"
-                onClick={() => setEliminarAbierto(true)}
+                onClick={() => setDeleteOpen(true)}
               >
                 <Trash />
                 Borrar
@@ -285,29 +275,29 @@ export default function AccionesRecurrente({
       </div>
 
       {/* Diálogos: fuera del menú para que no se desmonten al cerrarlo */}
-      <Dialog open={pagarAbierto} onOpenChange={setPagarAbierto}>
-        <DialogContent className={PANEL_MOVIL}>
+      <Dialog open={payOpen} onOpenChange={setPayOpen}>
+        <DialogContent className={MOBILE_PANEL}>
           <DialogHeader>
             <DialogTitle>
-              {verbo}: <span className="text-primary">{recurrente.nombre}</span>
+              {verb}: <span className="text-primary">{recurrente.nombre}</span>
             </DialogTitle>
             <DialogDescription>
               Se crea el movimiento con fecha de hoy y la próxima fecha avanza
               un periodo.
             </DialogDescription>
           </DialogHeader>
-          {pagarAbierto && (
-            <FormPago
+          {payOpen && (
+            <PaymentForm
               recurrente={recurrente}
-              pendiente={pendienteDeuda}
-              onExito={() => setPagarAbierto(false)}
+              debtPending={debtPending}
+              onSuccess={() => setPayOpen(false)}
             />
           )}
         </DialogContent>
       </Dialog>
 
-      <Dialog open={reactivarAbierto} onOpenChange={setReactivarAbierto}>
-        <DialogContent className={PANEL_MOVIL}>
+      <Dialog open={reactivateOpen} onOpenChange={setReactivateOpen}>
+        <DialogContent className={MOBILE_PANEL}>
           <DialogHeader>
             <DialogTitle>
               Reactivar:{' '}
@@ -318,36 +308,36 @@ export default function AccionesRecurrente({
               quedado atrás.
             </DialogDescription>
           </DialogHeader>
-          {reactivarAbierto && (
-            <FormReactivar
+          {reactivateOpen && (
+            <ReactivateForm
               recurrente={recurrente}
-              onExito={() => setReactivarAbierto(false)}
+              onSuccess={() => setReactivateOpen(false)}
             />
           )}
         </DialogContent>
       </Dialog>
 
-      <Dialog open={editarAbierto} onOpenChange={setEditarAbierto}>
-        <DialogContent className={PANEL_MOVIL_ANCHO}>
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent className={MOBILE_PANEL_WIDE}>
           <DialogHeader>
             <DialogTitle>
               Editar Recurrente:{' '}
               <span className="text-primary">{recurrente.nombre}</span>
             </DialogTitle>
           </DialogHeader>
-          {editarAbierto && (
+          {editOpen && (
             <RecurrenteForm
               cuentas={cuentas}
               categorias={categorias}
               deudas={deudas}
               recurrente={recurrente}
-              onExito={() => setEditarAbierto(false)}
+              onSuccess={() => setEditOpen(false)}
             />
           )}
         </DialogContent>
       </Dialog>
 
-      <Dialog open={eliminarAbierto} onOpenChange={setEliminarAbierto}>
+      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>¿Eliminar Recurrente?</DialogTitle>
@@ -368,8 +358,8 @@ export default function AccionesRecurrente({
             <Button
               type="button"
               variant={'destructive'}
-              onClick={eliminar}
-              disabled={pendiente}
+              onClick={confirmDelete}
+              disabled={isPending}
             >
               Confirmar
             </Button>

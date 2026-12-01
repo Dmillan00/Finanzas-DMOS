@@ -1,6 +1,6 @@
 'use client';
 
-import type { Cuenta, Categoria, Deuda } from '@/components/props';
+import type { Account, Category, Debt } from '@/components/props';
 import { useState } from 'react';
 import MovimientoForm from './movimientoForm';
 import { Button } from '@/components/ui/button';
@@ -12,38 +12,40 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { PlusIcon } from 'lucide-react';
-import { PANEL_MOVIL_ANCHO } from '@/libs/estilos';
+import { MOBILE_PANEL_WIDE } from '@/lib/estilos';
 
 export default function NuevoMovimiento({
   cuentas,
   categorias,
   deudas,
 }: {
-  cuentas: Cuenta[];
-  categorias: Categoria[];
-  deudas?: Deuda[];
+  cuentas: Account[];
+  categorias: Category[];
+  deudas?: Debt[];
 }) {
-  const [abierto, setAbierto] = useState(false);
+  const [open, setOpen] = useState(false);
 
   return (
-    <Dialog open={abierto} onOpenChange={setAbierto}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         render={
           <Button variant={'default'}>
-            <PlusIcon></PlusIcon>Nuevo
+            <PlusIcon />
+            Nuevo
           </Button>
         }
       />
-      <DialogContent className={PANEL_MOVIL_ANCHO}>
+      <DialogContent className={MOBILE_PANEL_WIDE}>
         <DialogHeader>
           <DialogTitle>Nuevo Movimiento</DialogTitle>
         </DialogHeader>
-        {abierto && (
+        {/* Solo se monta abierto, asi el form arranca limpio cada vez */}
+        {open && (
           <MovimientoForm
             cuentas={cuentas}
             categorias={categorias}
             deudas={deudas}
-            onExito={() => setAbierto(false)}
+            onSuccess={() => setOpen(false)}
           />
         )}
       </DialogContent>

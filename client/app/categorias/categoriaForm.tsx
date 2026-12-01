@@ -1,8 +1,8 @@
 'use client';
 
-import { useActionState, useEffect, useState } from 'react';
-import { crearCategoria, editarCategoria } from './actions';
-import type { Categoria } from '@/components/props';
+import { useActionState, useState } from 'react';
+import { createCategory, updateCategory } from './actions';
+import type { Category } from '@/components/props';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { toast } from 'sonner';
+import { useActionToast } from '@/lib/clientHooks';
 import { Input } from '@/components/ui/input';
 
 const selectTipo = [
@@ -21,113 +21,103 @@ const selectTipo = [
   { label: 'Gasto', value: 'GASTO' },
 ];
 
+// Form compartido: con categoria edita, sin ella crea. onSuccess cierra el dialogo
 export default function CategoriaForm({
   categoria,
-  onExito,
+  onSuccess,
 }: {
-  categoria?: Categoria;
-  onExito?: () => void;
+  categoria?: Category;
+  onSuccess?: () => void;
 }) {
-  const accion = categoria
-    ? editarCategoria.bind(null, categoria.categoriaId)
-    : crearCategoria;
+  const action = categoria
+    ? updateCategory.bind(null, categoria.categoriaId)
+    : createCategory;
 
+  // Controla el tipo elegido: el limite solo se muestra en GASTO
   const [tipo, setTipo] = useState(categoria?.tipo ?? 'GASTO');
 
-  const [state, formAction, pending] = useActionState(accion, {
+  const [state, formAction, isPending] = useActionState(action, {
     ok: false,
     message: '',
   });
 
-  const textButton = categoria
-    ? pending
-      ? 'Guardando...'
-      : 'Guardar'
-    : pending
-      ? 'Creando...'
-      : 'Crear';
+  // Par de textos segun editar o crear; luego se elige segun isPending
+  const labels = categoria
+    ? { idle: 'Guardar', pending: 'Guardando...' }
+    : { idle: 'Crear', pending: 'Creando...' };
 
-  useEffect(() => {
-    if (!state.message) {
-      return;
-    }
+  const buttonText = isPending ? labels.pending : labels.idle;
 
-    if (state.ok) {
-      toast.success(state.message);
-      onExito?.();
-    } else {
-      toast.error(state.message);
-    }
-  }, [state, onExito]);
+  // Toast con el resultado de la action; si fue bien, llama a onSuccess
+  useActionToast(state, onSuccess);
 
   return (
-    <div>
-      <form action={formAction}>
-        <FieldGroup>
+    <form action={formAction}>
+      <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor="nombre"> Nombre </FieldLabel>
+
+          <Input
+            name="nombre"
+            type="text"
+            id="nombre"
+            defaultValue={categoria?.nombre ?? ''}
+            placeholder="Comida"
+          />
+        </Field>
+        <Field>
+          {/* El tipo es inmutable: al editar solo se muestra, no se elige */}
+          {categoria ? (
+            <p>Tipo : {categoria?.tipo}</p>
+          ) : (
+            <>
+              <FieldLabel htmlFor="tipo">Tipo</FieldLabel>
+              <Select
+                value={tipo}
+                onValueChange={(value) => {
+                  if (value !== null) {
+                    setTipo(value);
+                  }
+                }}
+                items={selectTipo}
+                name="tipo"
+              >
+                <SelectTrigger id="tipo" className="w-full">
+                  <SelectValue placeholder="Elige un tipo" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {selectTipo.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </>
+          )}
+        </Field>
+        {tipo === 'GASTO' && (
           <Field>
-            <FieldLabel htmlFor="nombre"> Nombre </FieldLabel>
+            <FieldLabel htmlFor="limite"> Limite de gasto</FieldLabel>
 
             <Input
-              name="nombre"
-              type="text"
-              id="nombre"
-              defaultValue={categoria?.nombre ?? ''}
-              placeholder="Comida"
+              name="limite"
+              type="number"
+              id="limite"
+              min={0.01}
+              step={'0.01'}
+              defaultValue={categoria?.limite ?? ''}
+              placeholder="10"
             />
           </Field>
-          <Field>
-            {categoria ? (
-              <p>Tipo : {categoria?.tipo}</p>
-            ) : (
-              <>
-                <FieldLabel htmlFor="tipo">Tipo</FieldLabel>
-                <Select
-                  value={tipo}
-                  onValueChange={(value) => {
-                    if (value !== null) {
-                      setTipo(value);
-                    }
-                  }}
-                  items={selectTipo}
-                  name="tipo"
-                >
-                  <SelectTrigger id="tipo" className="w-full">
-                    <SelectValue placeholder="Elige un tipo"></SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {selectTipo.map((tipo) => (
-                        <SelectItem key={tipo.value} value={tipo.value}>
-                          {tipo.label}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </>
-            )}
-          </Field>
-          {tipo === 'GASTO' && (
-            <Field>
-              <FieldLabel htmlFor="limite"> Limite de gasto</FieldLabel>
+        )}
 
-              <Input
-                name="limite"
-                type="number"
-                id="limite"
-                min={0.01}
-                step={'0.01'}
-                defaultValue={categoria?.limite ?? ''}
-                placeholder="10"
-              />
-            </Field>
-          )}
-
-          <Button type="submit" disabled={pending} className={'font-bold'}>
-            {textButton}
-          </Button>
-        </FieldGroup>
-      </form>
-    </div>
+        <Button type="submit" disabled={isPending} className={'font-bold'}>
+          {buttonText}
+        </Button>
+      </FieldGroup>
+    </form>
   );
 }

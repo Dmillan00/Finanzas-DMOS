@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import type { Categoria, Cuenta, Deuda } from '@/components/props';
+import type { Category, Account, Debt } from '@/components/props';
 import { MoreVertical, Pencil, Trash } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,10 +21,10 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
-import { PANEL_MOVIL, PANEL_MOVIL_ANCHO } from '@/libs/estilos';
-import { eliminarDeuda } from './actions';
+import { MOBILE_PANEL, MOBILE_PANEL_WIDE } from '@/lib/estilos';
+import { deleteDebt } from './actions';
 import DeudaForm from './deudaForm';
-import MovimientoForm from '../movimientos/movimientoForm';
+import MovimientoForm from '../../movimientos/movimientoForm';
 
 // Añadir pago = nuevo movimiento GASTO con la deuda ya elegida.
 // Se usa en la cabecera (PC) y al pie de la tarjeta (móvil).
@@ -35,13 +35,13 @@ export function AnadirPago({
   categorias,
   className,
 }: {
-  deuda: Deuda;
-  deudas: Deuda[];
-  cuentas: Cuenta[];
-  categorias: Categoria[];
+  deuda: Debt;
+  deudas: Debt[];
+  cuentas: Account[];
+  categorias: Category[];
   className?: string;
 }) {
-  const [abierto, setAbierto] = useState(false);
+  const [open, setOpen] = useState(false);
 
   return (
     <>
@@ -49,25 +49,25 @@ export function AnadirPago({
         variant={'outline'}
         size="sm"
         className={cn('border-primary/50 text-primary', className)}
-        onClick={() => setAbierto(true)}
+        onClick={() => setOpen(true)}
       >
         Añadir pago
       </Button>
-      <Dialog open={abierto} onOpenChange={setAbierto}>
-        <DialogContent className={PANEL_MOVIL_ANCHO}>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className={MOBILE_PANEL_WIDE}>
           <DialogHeader>
             <DialogTitle>
               Pago de: <span className="text-primary">{deuda.nombre}</span>
             </DialogTitle>
           </DialogHeader>
-          {abierto && (
+          {open && (
             <MovimientoForm
               cuentas={cuentas}
               categorias={categorias}
               deudas={deudas}
               tipoInicial="GASTO"
               deudaInicial={deuda.deudaId}
-              onExito={() => setAbierto(false)}
+              onSuccess={() => setOpen(false)}
             />
           )}
         </DialogContent>
@@ -76,6 +76,8 @@ export function AnadirPago({
   );
 }
 
+// Acciones de cada deuda: añadir pago, editar y borrar.
+// Guarda el estado de abierto de los 2 dialogos
 export default function AccionesDeuda({
   deuda,
   saldada,
@@ -83,24 +85,25 @@ export default function AccionesDeuda({
   cuentas,
   categorias,
 }: {
-  deuda: Deuda;
+  deuda: Debt;
   saldada: boolean;
-  deudas: Deuda[];
-  cuentas: Cuenta[];
-  categorias: Categoria[];
+  deudas: Debt[];
+  cuentas: Account[];
+  categorias: Category[];
 }) {
-  const [editarAbierto, setEditarAbierto] = useState(false);
-  const [eliminarAbierto, setEliminarAbierto] = useState(false);
-  const [pendiente, startTransition] = useTransition();
+  const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [isPending, startTransition] = useTransition();
 
-  const eliminar = () => {
+  // Borra y cierra el dialogo solo si la API responde bien; si no, toast de error
+  const confirmDelete = () => {
     startTransition(async () => {
-      const resultado = await eliminarDeuda(deuda.deudaId);
-      if (resultado.ok) {
-        toast.success(resultado.message);
-        setEliminarAbierto(false);
+      const result = await deleteDebt(deuda.deudaId);
+      if (result.ok) {
+        toast.success(result.message);
+        setDeleteOpen(false);
       } else {
-        toast.error(resultado.message);
+        toast.error(result.message);
       }
     });
   };
@@ -125,7 +128,7 @@ export default function AccionesDeuda({
           className={'text-muted-foreground'}
           size="icon-sm"
           aria-label="Editar"
-          onClick={() => setEditarAbierto(true)}
+          onClick={() => setEditOpen(true)}
         >
           <Pencil />
         </Button>
@@ -134,7 +137,7 @@ export default function AccionesDeuda({
           className={'text-muted-foreground hover:text-destructive'}
           size="icon-sm"
           aria-label="Borrar"
-          onClick={() => setEliminarAbierto(true)}
+          onClick={() => setDeleteOpen(true)}
         >
           <Trash />
         </Button>
@@ -156,13 +159,13 @@ export default function AccionesDeuda({
             }
           />
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => setEditarAbierto(true)}>
+            <DropdownMenuItem onClick={() => setEditOpen(true)}>
               <Pencil />
               Editar
             </DropdownMenuItem>
             <DropdownMenuItem
               variant="destructive"
-              onClick={() => setEliminarAbierto(true)}
+              onClick={() => setDeleteOpen(true)}
             >
               <Trash />
               Borrar
@@ -171,20 +174,20 @@ export default function AccionesDeuda({
         </DropdownMenu>
       </div>
 
-      <Dialog open={editarAbierto} onOpenChange={setEditarAbierto}>
-        <DialogContent className={PANEL_MOVIL}>
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent className={MOBILE_PANEL}>
           <DialogHeader>
             <DialogTitle>
               Editar Deuda: <span className="text-primary">{deuda.nombre}</span>
             </DialogTitle>
           </DialogHeader>
-          {editarAbierto && (
-            <DeudaForm deuda={deuda} onExito={() => setEditarAbierto(false)} />
+          {editOpen && (
+            <DeudaForm deuda={deuda} onSuccess={() => setEditOpen(false)} />
           )}
         </DialogContent>
       </Dialog>
 
-      <Dialog open={eliminarAbierto} onOpenChange={setEliminarAbierto}>
+      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>¿Eliminar Deuda?</DialogTitle>
@@ -205,8 +208,8 @@ export default function AccionesDeuda({
             <Button
               type="button"
               variant={'destructive'}
-              onClick={eliminar}
-              disabled={pendiente}
+              onClick={confirmDelete}
+              disabled={isPending}
             >
               Confirmar
             </Button>

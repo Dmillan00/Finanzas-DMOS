@@ -1,6 +1,6 @@
 'use client';
-import type { Movimiento } from '@/components/props';
-import { eliminarMovimiento } from './actions';
+import type { Movement } from '@/components/props';
+import { deleteMovement } from './actions';
 import { useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -17,29 +17,30 @@ import { toast } from 'sonner';
 
 export default function EliminarMovimiento({
   movimiento,
-  abierto,
-  onAbiertoChange,
+  open,
+  onOpenChange,
 }: {
-  movimiento: Movimiento;
-  abierto: boolean;
-  onAbiertoChange: (abierto: boolean) => void;
+  movimiento: Movement;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }) {
-  const [pendiente, startTransition] = useTransition();
+  const [isPending, startTransition] = useTransition();
 
-  const confirmar = () => {
+  // Borra y cierra el dialogo solo si la API responde bien; si no, toast de error
+  const confirmDelete = () => {
     startTransition(async () => {
-      const resultado = await eliminarMovimiento(movimiento.movimientoId);
-      if (resultado.ok) {
-        toast.success(resultado.message);
-        onAbiertoChange(false);
+      const result = await deleteMovement(movimiento.movimientoId);
+      if (result.ok) {
+        toast.success(result.message);
+        onOpenChange(false);
       } else {
-        toast.error(resultado.message);
+        toast.error(result.message);
       }
     });
   };
 
   return (
-    <Dialog open={abierto} onOpenChange={onAbiertoChange}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>¿Eliminar Movimiento?</DialogTitle>
@@ -59,8 +60,8 @@ export default function EliminarMovimiento({
           <Button
             type="button"
             variant={'destructive'}
-            onClick={confirmar}
-            disabled={pendiente}
+            onClick={confirmDelete}
+            disabled={isPending}
           >
             Confirmar
           </Button>

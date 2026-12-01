@@ -1,94 +1,98 @@
 'use server';
 
-import { apiPeticiones } from '@/libs/helper';
-import type { EstadoForm } from '@/libs/helper';
+import { apiRequest } from '@/lib/helper';
+import type { FormState } from '@/lib/helper';
 
+// Server Actions de cuentas: validan el form y llaman a la API
+// Paginas que se revalidan tras cada cambio
 const routes = ['/movimientos', '/cuentas', '/'];
 
-export async function crearCuenta(
-  estadoPrevio: EstadoForm,
+export async function createAccount(
+  prevState: FormState,
   formData: FormData,
-): Promise<EstadoForm> {
-  const nombre = formData.get('nombre');
-  const saldoInicial = formData.get('saldoInicial');
+): Promise<FormState> {
+  const name = formData.get('nombre');
+  const initialBalanceInput = formData.get('saldoInicial');
 
-  if (typeof nombre !== 'string') {
+  if (typeof name !== 'string') {
     return { ok: false, message: 'El tipo del nombre es incorrecto' };
   }
 
-  if (nombre.trim() === '') {
+  if (name.trim() === '') {
     return { ok: false, message: 'El nombre no puede estar vacio' };
   }
 
-  if (typeof saldoInicial !== 'string') {
+  if (typeof initialBalanceInput !== 'string') {
     return { ok: false, message: 'El tipo del saldo inicial es incorrecto ' };
-  } else if (saldoInicial.trim() == '') {
+  } else if (initialBalanceInput.trim() == '') {
     return { ok: false, message: 'El saldo inicial no puede estar vacio' };
   }
 
-  const saldo = Number(saldoInicial);
+  // Number() da NaN si el texto no es un numero valido
+  const initialBalance = Number(initialBalanceInput);
 
-  if (Number.isNaN(saldo)) {
+  if (Number.isNaN(initialBalance)) {
     return { ok: false, message: 'Saldo no valido' };
   }
 
-  return apiPeticiones({
+  // Las claves del body son las de la API, se quedan igual (en español)
+  return apiRequest({
     route: '/cuentas',
     method: 'POST',
     body: {
-      nombre,
-      saldoInicial: saldo,
+      nombre: name,
+      saldoInicial: initialBalance,
     },
-    okMsj: 'Cuenta creada con exito',
-    errorMsj: 'Error al crear la cuenta',
+    okMessage: 'Cuenta creada con exito',
+    errorMessage: 'Error al crear la cuenta',
     revalidate: routes,
   });
 }
 
-export async function editarCuenta(
+export async function updateAccount(
   id: number,
-  estadoPrevio: EstadoForm,
+  prevState: FormState,
   formData: FormData,
-): Promise<EstadoForm> {
-  const nombre = formData.get('nombre');
-  const saldoInicial = formData.get('saldoInicial');
+): Promise<FormState> {
+  const name = formData.get('nombre');
+  const initialBalanceInput = formData.get('saldoInicial');
 
-  if (typeof nombre !== 'string') {
+  if (typeof name !== 'string') {
     return { ok: false, message: 'El tipo del nombre es incorrecto' };
   }
 
-  if (nombre.trim() === '') {
+  if (name.trim() === '') {
     return { ok: false, message: 'El nombre no puede estar vacio' };
   }
 
-  if (typeof saldoInicial !== 'string') {
+  if (typeof initialBalanceInput !== 'string') {
     return { ok: false, message: 'El tipo del saldo inicial es incorrecto ' };
-  } else if (saldoInicial.trim() == '') {
+  } else if (initialBalanceInput.trim() == '') {
     return { ok: false, message: 'El saldo inicial no puede estar vacio' };
   }
 
-  const saldo = Number(saldoInicial);
+  const initialBalance = Number(initialBalanceInput);
 
-  if (Number.isNaN(saldo)) {
+  if (Number.isNaN(initialBalance)) {
     return { ok: false, message: 'Saldo no valido' };
   }
 
-  return apiPeticiones({
+  return apiRequest({
     route: '/cuentas/' + id,
     method: 'PATCH',
-    body: { nombre, saldoInicial: saldo },
-    okMsj: 'Cuenta editada con exito',
-    errorMsj: 'Error al editar la cuenta',
+    body: { nombre: name, saldoInicial: initialBalance },
+    okMessage: 'Cuenta editada con exito',
+    errorMessage: 'Error al editar la cuenta',
     revalidate: routes,
   });
 }
 
-export async function eliminarCuenta(id: number): Promise<EstadoForm> {
-  return apiPeticiones({
+export async function deleteAccount(id: number): Promise<FormState> {
+  return apiRequest({
     route: '/cuentas/' + id,
     method: 'DELETE',
-    okMsj: 'Cuenta eliminada con exito',
-    errorMsj: 'Error al eliminar la cuenta',
+    okMessage: 'Cuenta eliminada con exito',
+    errorMessage: 'Error al eliminar la cuenta',
     revalidate: routes,
   });
 }

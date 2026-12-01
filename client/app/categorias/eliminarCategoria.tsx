@@ -1,7 +1,7 @@
 'use client';
-import { Categoria } from '@/components/props';
+import { Category } from '@/components/props';
 import { useTransition, useState } from 'react';
-import { eliminarCategoria } from './actions';
+import { deleteCategory } from './actions';
 import { Button } from '@/components/ui/button';
 import { Trash } from 'lucide-react';
 import {
@@ -20,25 +20,26 @@ import { toast } from 'sonner';
 export default function EliminarCategoria({
   categoria,
 }: {
-  categoria: Categoria;
+  categoria: Category;
 }) {
-  const [abierto, setAbierto] = useState(false);
-  const [pendiente, startTransition] = useTransition();
+  const [open, setOpen] = useState(false);
+  const [isPending, startTransition] = useTransition();
 
-  const confirmar = () => {
+  // Borra y cierra el dialogo solo si la API responde bien; si no, toast de error
+  const confirmDelete = () => {
     startTransition(async () => {
-      const resultado = await eliminarCategoria(categoria.categoriaId);
-      if (resultado.ok) {
-        toast.success(resultado.message);
-        setAbierto(false);
+      const result = await deleteCategory(categoria.categoriaId);
+      if (result.ok) {
+        toast.success(result.message);
+        setOpen(false);
       } else {
-        toast.error(resultado.message);
+        toast.error(result.message);
       }
     });
   };
 
   return (
-    <Dialog open={abierto} onOpenChange={setAbierto}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         render={
           <Button
@@ -46,7 +47,7 @@ export default function EliminarCategoria({
             className={'text-muted-foreground hover:text-destructive'}
             size="icon-sm"
           >
-            <Trash></Trash>
+            <Trash />
           </Button>
         }
       />
@@ -69,8 +70,8 @@ export default function EliminarCategoria({
           <Button
             type="button"
             variant={'destructive'}
-            onClick={confirmar}
-            disabled={pendiente}
+            onClick={confirmDelete}
+            disabled={isPending}
           >
             Confirmar
           </Button>
