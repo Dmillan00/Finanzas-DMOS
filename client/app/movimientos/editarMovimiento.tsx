@@ -8,7 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { MOBILE_PANEL_WIDE } from '@/lib/estilos';
+import { MOBILE_FULLSCREEN } from '@/lib/estilos';
 
 export default function EditarMovimiento({
   cuentas,
@@ -27,8 +27,8 @@ export default function EditarMovimiento({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={MOBILE_PANEL_WIDE}>
-        <DialogHeader>
+      <DialogContent className={MOBILE_FULLSCREEN}>
+        <DialogHeader className="max-lg:sr-only">
           <DialogTitle>
             Editar Movimiento:{' '}
             <span className="text-primary">{movimiento.nombre}</span>

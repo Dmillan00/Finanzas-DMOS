@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
-import { TYPE_STYLES, MOBILE_PANEL_WIDE } from '@/lib/estilos';
+import { TYPE_STYLES, MOBILE_FULLSCREEN } from '@/lib/estilos';
 
 // Un boton redondo por tipo; el icono sale de TYPE_STYLES
 const BUTTONS: { type: MovementType; label: string; classes: string }[] = [
@@ -69,8 +69,8 @@ export default function NuevoMovimiento({
           }
         }}
       >
-        <DialogContent className={MOBILE_PANEL_WIDE}>
-          <DialogHeader>
+        <DialogContent className={MOBILE_FULLSCREEN}>
+          <DialogHeader className="max-lg:sr-only">
             <DialogTitle>Nuevo Movimiento</DialogTitle>
           </DialogHeader>
           {type && (

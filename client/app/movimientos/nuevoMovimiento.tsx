@@ -12,7 +12,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { PlusIcon } from 'lucide-react';
-import { MOBILE_PANEL_WIDE } from '@/lib/estilos';
+import { MOBILE_FULLSCREEN } from '@/lib/estilos';
 
 export default function NuevoMovimiento({
   cuentas,
@@ -35,8 +35,8 @@ export default function NuevoMovimiento({
           </Button>
         }
       />
-      <DialogContent className={MOBILE_PANEL_WIDE}>
-        <DialogHeader>
+      <DialogContent className={MOBILE_FULLSCREEN}>
+        <DialogHeader className="max-lg:sr-only">
           <DialogTitle>Nuevo Movimiento</DialogTitle>
         </DialogHeader>
         {/* Solo se monta abierto, asi el form arranca limpio cada vez */}

@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
-import { MOBILE_PANEL, MOBILE_PANEL_WIDE } from '@/lib/estilos';
+import { MOBILE_PANEL, MOBILE_FULLSCREEN } from '@/lib/estilos';
 import { deleteDebt } from './actions';
 import DeudaForm from './deudaForm';
 import MovimientoForm from '../../movimientos/movimientoForm';
@@ -54,8 +54,8 @@ export function AnadirPago({
         Añadir pago
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className={MOBILE_PANEL_WIDE}>
-          <DialogHeader>
+        <DialogContent className={MOBILE_FULLSCREEN}>
+          <DialogHeader className="max-lg:sr-only">
             <DialogTitle>
               Pago de: <span className="text-primary">{deuda.nombre}</span>
             </DialogTitle>
