@@ -62,3 +62,17 @@ export function formatPeriodRange(period: { desde: string; hasta: string }) {
 
   return `${formatPeriod(period.desde)} – ${until}`;
 }
+
+// Fecha corta en español con el día local de `date`: "vie 18 dic"; si el año
+// no es el actual lo añade: "mar 30 dic 2025". Sin timeZone: `date` ya es local.
+export function formatShortDate(date: Date) {
+  const sameYear = date.getFullYear() === new Date().getFullYear();
+  return new Intl.DateTimeFormat('es-ES', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  })
+    .format(date)
+    .replace(',', '');
+}
